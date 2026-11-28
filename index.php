@@ -202,12 +202,13 @@ $heroMatHref    = SITE_URL . '/materials.php';
 .hs-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:#fff;color:#047857;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;box-shadow:0 8px 22px rgba(4,120,87,.30);transition:all .18s ease}
 .hs-nav:hover{background:#ecfdf5;color:#065f46;transform:translateY(-50%) scale(1.08)}
 .hs-nav:focus-visible{outline:3px solid rgba(255,255,255,.9);outline-offset:2px}
-.hs-nav.prev{left:10px}
-.hs-nav.next{right:10px}
+.hs-nav.prev{left:34px}
+.hs-nav.next{right:34px}
 .hs-nav i{font-size:1rem}
-.hs-audience{display:flex;flex-wrap:wrap;gap:10px;margin:-6px 0 22px}
-.hs-chip{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:7px 15px}
-.hs-chip i{color:#d1fae5}
+.hs-audience{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:-6px 0 22px;max-width:520px}
+.hs-chip{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:7px 15px;white-space:nowrap;overflow:hidden}
+.hs-chip i{color:#d1fae5;flex:0 0 auto}
+.hs-chip span{overflow:hidden;text-overflow:ellipsis}
 .hs-slide.is-active{display:block;animation:hsFade .5s ease both}
 @keyframes hsFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hs-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:5px 13px;margin-bottom:16px}
@@ -241,8 +242,8 @@ $heroMatHref    = SITE_URL . '/materials.php';
   .hs-slide{padding:34px 66px 40px;min-height:0}
   .hs-card{min-height:0}
   .hs-nav{width:40px;height:40px}
-  .hs-nav.prev{left:6px}
-  .hs-nav.next{right:6px}
+  .hs-nav.prev{left:14px}
+  .hs-nav.next{right:14px}
   .hs-stats{grid-template-columns:repeat(2,1fr)}
   .hs-feats{grid-template-columns:1fr}
   .hs-ctas{flex-direction:column}
@@ -278,9 +279,8 @@ $heroMatHref    = SITE_URL . '/materials.php';
                 </p>
 
                 <div class="hs-audience">
-                    <span class="hs-chip"><i class="fas fa-school"></i> Secondary school students</span>
-                    <span class="hs-chip"><i class="fas fa-user-graduate"></i> University students</span>
-                    <span class="hs-chip"><i class="fas fa-mobile-screen"></i> Works on your phone</span>
+                    <span class="hs-chip"><i class="fas fa-school"></i><span>Secondary school students</span></span>
+                    <span class="hs-chip"><i class="fas fa-user-graduate"></i><span>University students</span></span>
                 </div>
 
                 <div class="hs-logos">
