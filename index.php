@@ -195,14 +195,15 @@ $heroMatHref    = SITE_URL . '/materials.php';
      site holds: papers, chat, community, materials
      =========================================== -->
 <style>
-.hs-section{padding:34px 0 10px;background:linear-gradient(180deg,#ecfdf5 0%,#f8fafc 55%,#ffffff 100%)}
-.hs-card{position:relative;background:linear-gradient(135deg,#065f46 0%,#059669 48%,#10b981 100%);border:1px solid rgba(255,255,255,.22);border-radius:26px;box-shadow:0 26px 60px rgba(5,150,105,.28);overflow:hidden;min-height:430px}
-.hs-slide{display:none;padding:38px 78px 44px;box-sizing:border-box;min-height:430px}
+.hs-section{padding:0;background:linear-gradient(135deg,#065f46 0%,#059669 48%,#10b981 100%)}
+.hs-container{position:relative}
+.hs-card{position:relative;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;min-height:430px}
+.hs-slide{display:none;padding:46px 84px 52px;box-sizing:border-box;min-height:430px}
 .hs-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:#fff;color:#047857;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:5;box-shadow:0 8px 22px rgba(4,120,87,.30);transition:all .18s ease}
 .hs-nav:hover{background:#ecfdf5;color:#065f46;transform:translateY(-50%) scale(1.08)}
 .hs-nav:focus-visible{outline:3px solid rgba(255,255,255,.9);outline-offset:2px}
-.hs-nav.prev{left:16px}
-.hs-nav.next{right:16px}
+.hs-nav.prev{left:10px}
+.hs-nav.next{right:10px}
 .hs-nav i{font-size:1rem}
 .hs-audience{display:flex;flex-wrap:wrap;gap:10px;margin:-6px 0 22px}
 .hs-chip{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);border-radius:999px;padding:7px 15px}
@@ -213,10 +214,10 @@ $heroMatHref    = SITE_URL . '/materials.php';
 .hs-title{margin:0 0 12px;font-size:clamp(1.6rem,3.4vw,2.5rem);font-weight:800;color:#fff;letter-spacing:-.025em;line-height:1.15}
 .hs-title .hl{color:#a7f3d0}
 .hs-text{margin:0 0 22px;max-width:64ch;font-size:1.03rem;line-height:1.7;color:rgba(255,255,255,.9)}
-.hs-logos{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
-.hs-logo{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:10px 16px 10px 12px}
-.hs-logo img{width:40px;height:40px;object-fit:contain}
-.hs-logo span{font-weight:800;color:#fff;font-size:.98rem;letter-spacing:.01em}
+.hs-logos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.hs-logo{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:10px 14px 10px 12px;min-width:0}
+.hs-logo img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}
+.hs-logo span{font-weight:800;color:#fff;font-size:.98rem;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
 .hs-stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);border-radius:14px;padding:14px 16px}
 .hs-stat b{display:block;font-size:1.45rem;font-weight:800;color:#fff;line-height:1.1;letter-spacing:-.02em}
@@ -232,23 +233,39 @@ $heroMatHref    = SITE_URL . '/materials.php';
 .hs-feat i{width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center}
 .hs-feat b{display:block;color:#fff;font-size:.94rem;font-weight:700}
 .hs-feat span{display:block;font-size:.82rem;color:rgba(255,255,255,.85);margin-top:2px;line-height:1.5}
-.hs-dots{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:9px}
+.hs-dots{display:flex;justify-content:center;gap:9px;padding:0 0 26px}
 .hs-dot{width:9px;height:9px;border-radius:50%;border:none;background:rgba(255,255,255,.5);cursor:pointer;padding:0;transition:all .2s ease}
 .hs-dot.is-active{background:#fff;width:26px;border-radius:999px}
 .hs-dot:focus-visible{outline:3px solid rgba(255,255,255,.9);outline-offset:2px}
 @media (max-width:900px){
-  .hs-slide{padding:30px 24px 44px;min-height:0}
+  .hs-slide{padding:34px 66px 40px;min-height:0}
   .hs-card{min-height:0}
-  .hs-nav{display:none}
+  .hs-nav{width:40px;height:40px}
+  .hs-nav.prev{left:6px}
+  .hs-nav.next{right:6px}
   .hs-stats{grid-template-columns:repeat(2,1fr)}
   .hs-feats{grid-template-columns:1fr}
   .hs-ctas{flex-direction:column}
   .hs-btn{justify-content:center}
 }
+@media (max-width:640px){
+  .hs-slide{padding:30px 20px 34px}
+  .hs-nav{position:static;transform:none;width:40px;height:40px;box-shadow:0 6px 16px rgba(4,120,87,.28)}
+  .hs-nav:hover{transform:none}
+  .hs-nav.prev{order:2}
+  .hs-nav.next{order:3}
+  .hs-dots{order:1;flex:0 0 auto;padding:0;margin:0 auto}
+  .hs-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+  .hs-slide{order:0;flex:0 0 100%}
+  .hs-logos{gap:8px}
+  .hs-logo{flex-direction:column;text-align:center;gap:6px;padding:10px 6px}
+  .hs-logo img{width:32px;height:32px}
+  .hs-logo span{font-size:.82rem}
+}
 </style>
 
 <section class="hs-section">
-    <div class="container">
+    <div class="container hs-container">
         <div class="hs-card" id="heroSlides">
 
             <!-- Slide 1: the papers -->
