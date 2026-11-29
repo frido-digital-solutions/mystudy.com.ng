@@ -130,9 +130,14 @@ foreach ($groups as $group) {
     $number = 0;
     $numbers = [];   // question id => its number in the merged paper
     $copies = [];    // rows to add from the other copies
+    $dropIds = [];   // questions of the primary that repeat an earlier one
     foreach ($kept as $q) {
         $key = msb_merge_key((string)$q['question']);
-        if ($key !== '' && isset($seen[$key])) { $duplicates++; continue; }
+        if ($key !== '' && isset($seen[$key])) {
+            $duplicates++;
+            $dropIds[] = (int)$q['id'];
+            continue;
+        }
         if ($key !== '') $seen[$key] = true;
         $number++;
         $numbers[(int)$q['id']] = $number;
@@ -155,6 +160,11 @@ foreach ($groups as $group) {
     if (!$dryRun) {
         $pdo->beginTransaction();
         try {
+            // The repeats of the primary paper are taken out, so that every
+            // number in the paper belongs to one question only.
+            if ($dropIds) {
+                $pdo->exec('DELETE FROM study_questions WHERE id IN (' . implode(',', $dropIds) . ')');
+            }
             msb_renumber($pdo, $numbers);
             foreach ($copies as $item) {
                 $row = $item['row'];
