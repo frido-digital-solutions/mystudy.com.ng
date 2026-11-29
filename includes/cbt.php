@@ -1,0 +1,445 @@
+<?php
+/**
+ * The CBT exam engine.
+ *
+ * Everything here follows the JAMB standard, because that is the examination
+ * students are used to:
+ *
+ *   - four subjects at most in one sitting;
+ *   - English (Use of English) is always 60 questions, the other subjects 40;
+ *   - Mathematics, Physics and Chemistry are given ten minutes more, because
+ *     they are the subjects students need time for;
+ *   - every subject is marked out of 100, so four subjects are marked out of
+ *     400, exactly as JAMB marks them.
+ *
+ * The questions are real: they are drawn from the Study library, so every
+ * answer is the answer the school gave.
+ */
+require_once __DIR__ . '/cbt_schema.php';
+
+class Cbt
+{
+    /** Subjects that are given ten minutes more. */
+    public const EXTRA_TIME_SUBJECTS = ['mathematics', 'physics', 'chemistry'];
+
+    /** The subject that always carries 60 questions. */
+    public const ENGLISH_SUBJECT = 'english-language';
+
+    /** The maximum number of subjects in one sitting. */
+    public const MAX_SUBJECTS = 4;
+
+    /** The times a student may choose for one subject, in minutes. */
+    public const TIME_CHOICES = [15, 20, 25, 30, 40, 50, 60, 90];
+
+    /** How many questions a subject may be asked for. */
+    public const COUNT_CHOICES = [40, 50, 60, 70];
+
+    private PDO $pdo;
+
+    public function __construct(PDO $pdo)
+    {
+        $this->pdo = $pdo;
+        msb_ensure_cbt_tables($pdo);
+    }
+
+    /**
+     * The subjects of one examination, with the years each one holds and how
+     * many questions it holds in each year.
+     */
+    public function subjects(string $exam): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT subject_slug, MAX(subject_name) AS subject_name,
+                   COUNT(*) AS papers, SUM(question_count) AS questions,
+                   MIN(year) AS from_year, MAX(year) AS to_year
+              FROM study_papers
+             WHERE exam = ?
+             GROUP BY subject_slug
+             ORDER BY subject_name ASC
+        ");
+        $stmt->execute([$exam]);
+        $subjects = [];
+
+        foreach ($stmt->fetchAll() as $row) {
+            $years = $this->pdo->prepare("
+                SELECT year, COUNT(*) AS papers, SUM(question_count) AS questions
+                  FROM study_papers
+                 WHERE exam = ? AND subject_slug = ?
+                 GROUP BY year ORDER BY year DESC
+            ");
+            $years->execute([$exam, $row['subject_slug']]);
+            $row['years'] = $years->fetchAll();
+            $subjects[] = $row;
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * The years an examination holds, newest first.
+     */
+    public function years(string $exam): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT year, COUNT(*) AS papers, SUM(question_count) AS questions
+              FROM study_papers WHERE exam = ?
+             GROUP BY year ORDER BY year DESC
+        ");
+        $stmt->execute([$exam]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * How many questions one subject holds in one year.
+     */
+    public function questionsIn(string $exam, string $subject, int $year): int
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT SUM(question_count) FROM study_papers
+             WHERE exam = ? AND subject_slug = ? AND year = ?
+        ");
+        $stmt->execute([$exam, $subject, $year]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * The year to use for a subject: the year asked for when the subject has
+     * it, and the nearest year it does have when it does not. The year that
+     * was actually used is always shown to the student.
+     *
+     * @return array{year:int, asked:int, available:int, exact:bool}
+     */
+    public function resolveYear(string $exam, string $subject, int $asked): array
+    {
+        $available = $this->questionsIn($exam, $subject, $asked);
+        if ($available > 0) {
+            return ['year' => $asked, 'asked' => $asked, 'available' => $available, 'exact' => true];
+        }
+
+        // The nearest year that has questions for this subject.
+        $stmt = $this->pdo->prepare("
+            SELECT year, SUM(question_count) AS questions
+              FROM study_papers
+             WHERE exam = ? AND subject_slug = ?
+             GROUP BY year
+             ORDER BY ABS(year - ?) ASC
+             LIMIT 1
+        ");
+        $stmt->execute([$exam, $subject, $asked]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            return ['year' => 0, 'asked' => $asked, 'available' => 0, 'exact' => false];
+        }
+        return [
+            'year'        => (int)$row['year'],
+            'asked'       => $asked,
+            'available'   => (int)$row['questions'],
+            'exact'       => false,
+        ];
+    }
+
+    /**
+     * How many questions one subject is asked for.
+     *
+     * The JAMB standard is 60 for English and 40 for the other subjects.
+     * When the student chooses a count of their own, that count is used for
+     * every subject they picked, and English follows it as well.
+     */
+    public function questionCount(string $subject, int $chosen, bool $standard): int
+    {
+        if ($standard) {
+            return $subject === self::ENGLISH_SUBJECT ? 60 : 40;
+        }
+        return $chosen;
+    }
+
+    /**
+     * The minutes one subject is given: the student's choice, plus ten when
+     * the subject is one of the three that need longer.
+     */
+    public function subjectMinutes(string $subject, int $chosen): array
+    {
+        $extra = in_array($subject, self::EXTRA_TIME_SUBJECTS, true) ? 10 : 0;
+        return ['minutes' => $chosen + $extra, 'extra' => $extra];
+    }
+
+    /**
+     * Build the plan of a sitting: for every subject the year, the number of
+     * questions, the time and what is available.
+     */
+    public function plan(string $exam, int $year, array $subjects, int $perSubject, int $minutes, bool $standard): array
+    {
+        $plan = [];
+        $totalQuestions = 0;
+        $totalMinutes = 0;
+
+        foreach ($subjects as $subject) {
+            $slug = (string)$subject['slug'];
+            $resolved = $this->resolveYear($exam, $slug, $year);
+            $want = $this->questionCount($slug, $perSubject, $standard);
+            $time = $this->subjectMinutes($slug, $minutes);
+
+            $plan[] = [
+                'slug'         => $slug,
+                'name'         => (string)$subject['name'],
+                'paper_year'   => $resolved['year'],
+                'asked_year'   => $resolved['asked'],
+                'exact_year'   => $resolved['exact'],
+                'available'    => $resolved['available'],
+                'questions'    => min($want, $resolved['available']),
+                'requested'    => $want,
+                'minutes'      => $time['minutes'],
+                'extra_minutes'=> $time['extra'],
+            ];
+
+            $totalQuestions += min($want, $resolved['available']);
+            $totalMinutes  += $time['minutes'];
+        }
+
+        return [
+            'subjects'        => $plan,
+            'total_questions' => $totalQuestions,
+            'total_minutes'   => $totalMinutes,
+        ];
+    }
+
+    /**
+     * Draw the questions of one subject for one year, in a random order, and
+     * with the options shuffled so that two students do not get the same
+     * letter for the same answer.
+     */
+    public function draw(string $exam, string $subject, int $year, int $count): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT q.id, q.question, q.options_json, q.correct_option, q.explanation
+              FROM study_questions q
+              JOIN study_papers p ON p.id = q.paper_id
+             WHERE p.exam = ? AND p.subject_slug = ? AND p.year = ?
+             ORDER BY RAND()
+             LIMIT ?
+        ");
+        $stmt->bindValue(1, $exam);
+        $stmt->bindValue(2, $subject);
+        $stmt->bindValue(3, $year, PDO::PARAM_INT);
+        $stmt->bindValue(4, $count, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $drawn = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $options = json_decode((string)$row['options_json'], true);
+            if (!is_array($options) || count($options) < 2) continue;
+
+            $correct = strtoupper(trim((string)$row['correct_option']));
+            $shuffled = [];
+            $newCorrect = '';
+            foreach ($options as $option) {
+                $label = strtoupper(trim((string)($option['label'] ?? '')));
+                $text  = (string)($option['text'] ?? '');
+                $shuffled[] = ['label' => $label, 'text' => $text];
+            }
+            shuffle($shuffled);
+
+            $letters = ['A', 'B', 'C', 'D', 'E'];
+            foreach ($shuffled as $i => $option) {
+                $newLabel = $letters[$i] ?? chr(65 + $i);
+                if ($option['label'] === $correct) $newCorrect = $newLabel;
+                $shuffled[$i]['label'] = $newLabel;
+            }
+            if ($newCorrect === '') continue;   // no answer we can mark: leave it out
+
+            $drawn[] = [
+                'question_id'   => (int)$row['id'],
+                'question'      => (string)$row['question'],
+                'options'       => $shuffled,
+                'correct_option'=> $newCorrect,
+                'explanation'   => (string)($row['explanation'] ?? ''),
+            ];
+        }
+
+        return $drawn;
+    }
+
+    /**
+     * Create the session and draw its questions.
+     */
+    public function createSession(int $userId, string $exam, string $title, string $mode, int $year, array $plan, int $perSubject, int $minutes): int
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare("
+                INSERT INTO cbt_sessions
+                    (user_id, exam, title, mode, exam_year, subjects_json,
+                     questions_per_subject, minutes_per_subject, total_questions,
+                     total_minutes, status, started_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'started', NOW())
+            ");
+            $stmt->execute([
+                $userId,
+                $exam,
+                $title,
+                $mode,
+                $year,
+                json_encode($plan['subjects']),
+                $perSubject,
+                $minutes,
+                $plan['total_questions'],
+                $plan['total_minutes'],
+            ]);
+            $sessionId = (int)$this->pdo->lastInsertId();
+
+            $insert = $this->pdo->prepare("
+                INSERT INTO cbt_session_questions
+                    (session_id, subject_slug, subject_name, question_id, question,
+                     display_number, options_json, correct_option, explanation)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+
+            foreach ($plan['subjects'] as $subject) {
+                if ((int)$subject['questions'] <= 0) continue;
+                $drawn = $this->draw($exam, $subject['slug'], (int)$subject['paper_year'], (int)$subject['questions']);
+                $number = 1;
+                foreach ($drawn as $question) {
+                    $insert->execute([
+                        $sessionId,
+                        $subject['slug'],
+                        $subject['name'],
+                        $question['question_id'],
+                        $question['question'],
+                        $number++,
+                        json_encode($question['options']),
+                        $question['correct_option'],
+                        $question['explanation'],
+                    ]);
+                }
+            }
+
+            $this->pdo->commit();
+            return $sessionId;
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** One session, with its questions. */
+    public function session(int $sessionId, int $userId): ?array
+    {
+        $stmt = $this->pdo->prepare("SELECT * FROM cbt_sessions WHERE id = ? AND user_id = ?");
+        $stmt->execute([$sessionId, $userId]);
+        $session = $stmt->fetch();
+        if (!$session) return null;
+
+        $q = $this->pdo->prepare("SELECT * FROM cbt_session_questions WHERE session_id = ? ORDER BY subject_slug, display_number");
+        $q->execute([$sessionId]);
+        $questions = $q->fetchAll();
+
+        $bySubject = [];
+        foreach ($questions as $question) {
+            $bySubject[$question['subject_slug']][] = $question;
+        }
+
+        $session['subjects'] = json_decode((string)$session['subjects_json'], true) ?: [];
+        $session['questions'] = $bySubject;
+        $session['questions_flat'] = $questions;
+        return $session;
+    }
+
+    /**
+     * Save the answers of one question.
+     */
+    public function saveAnswer(int $sessionId, int $questionId, ?string $answer, ?bool $flagged = null): bool
+    {
+        if ($flagged !== null) {
+            $stmt = $this->pdo->prepare("UPDATE cbt_session_questions SET flagged = ? WHERE session_id = ? AND id = ?");
+            $stmt->execute([$flagged ? 1 : 0, $sessionId, $questionId]);
+            return true;
+        }
+        $stmt = $this->pdo->prepare("UPDATE cbt_session_questions SET answer_given = ? WHERE session_id = ? AND id = ?");
+        $stmt->execute([$answer, $sessionId, $questionId]);
+        return true;
+    }
+
+    /**
+     * Mark the session and store the score.
+     *
+     * Every subject is marked out of 100, the way JAMB marks them.
+     */
+    public function submit(int $sessionId, int $userId): ?array
+    {
+        $session = $this->session($sessionId, $userId);
+        if (!$session) return null;
+        if ($session['status'] === 'submitted') {
+            return json_decode((string)$session['scores_json'], true);
+        }
+
+        $subjects = [];
+        $totalCorrect = 0;
+        $totalQuestions = 0;
+
+        foreach ($session['questions'] as $slug => $questions) {
+            $correct = 0;
+            foreach ($questions as $question) {
+                $given = strtoupper(trim((string)($question['answer_given'] ?? '')));
+                if ($given !== '' && $given === strtoupper((string)$question['correct_option'])) $correct++;
+            }
+            $count = count($questions);
+            $score = $count > 0 ? round($correct / $count * 100, 1) : 0.0;
+            $subjects[] = [
+                'slug'     => $slug,
+                'name'     => $questions[0]['subject_name'] ?? $slug,
+                'correct'  => $correct,
+                'questions'=> $count,
+                'score'    => $score,
+            ];
+            $totalCorrect += $correct;
+            $totalQuestions += $count;
+        }
+
+        $scores = [
+            'subjects'       => $subjects,
+            'total_correct'  => $totalCorrect,
+            'total_questions'=> $totalQuestions,
+            'total_score'    => $totalQuestions > 0 ? round($totalCorrect / $totalQuestions * 100 * count($subjects), 1) : 0.0,
+            'max_score'      => count($subjects) * 100,
+            'submitted_at'   => date('Y-m-d H:i:s'),
+        ];
+
+        $stmt = $this->pdo->prepare("UPDATE cbt_sessions SET status = 'submitted', submitted_at = NOW(), scores_json = ? WHERE id = ?");
+        $stmt->execute([json_encode($scores), $sessionId]);
+        return $scores;
+    }
+
+    /** The minutes left in a sitting. */
+    public function timeLeft(array $session): int
+    {
+        $start = strtotime((string)$session['started_at']);
+        $end   = $start + ((int)$session['total_minutes'] * 60);
+        return max(0, $end - time());
+    }
+
+    /**
+     * The courses a student can choose from, with the names of the subjects
+     * as the library writes them.
+     */
+    public static function courses(PDO $pdo): array
+    {
+        $courses = require __DIR__ . '/../content/cbt_courses.php';
+        $study = new Study($pdo);
+        $out = [];
+        foreach ($courses as $key => $course) {
+            $subjects = [];
+            foreach ($course['subjects'] as $slug) {
+                $name = $study->subjectName('JAMB', $slug);
+                if ($name) $subjects[] = ['slug' => $slug, 'name' => $name];
+            }
+            if (!$subjects) continue;
+            $out[] = [
+                'key'      => $key,
+                'name'     => $course['name'],
+                'faculty'  => $course['faculty'],
+                'subjects' => $subjects,
+            ];
+        }
+        return $out;
+    }
+}

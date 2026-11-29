@@ -173,14 +173,14 @@ seo_jsonld([
 .st-paper-meta{margin:6px 0 0;font-size:.84rem;color:#64748b;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .st-paper-meta a{color:#059669}
 
-.st-qs{padding:8px 24px 24px}
-.st-q{border-bottom:1px solid #f1f5f9;padding:20px 0}
+.st-qs{padding:8px 24px 24px;background:#0b3b2c;border-radius:0 0 18px 18px}
+.st-q{border-bottom:1px solid rgba(255,255,255,.12);padding:20px 0}
 .st-q:last-child{border-bottom:0;padding-bottom:4px}
 .st-q-head{display:flex;gap:12px;align-items:flex-start}
-.st-num{flex:0 0 auto;min-width:30px;height:30px;border-radius:9px;background:#ecfdf5;color:#047857;font-weight:800;font-size:.88rem;display:flex;align-items:center;justify-content:center;margin-top:1px}
-.st-q-text{margin:0;font-size:1rem;line-height:1.7;color:#0f172a;font-weight:500;white-space:normal}
+.st-num{flex:0 0 auto;min-width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.14);color:#a7f3d0;font-weight:800;font-size:.88rem;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st-q-text{margin:0;font-size:1rem;line-height:1.7;color:#eaf7f1;font-weight:500;white-space:normal}
 .st-q-text table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92rem}
-.st-q-text td,.st-q-text th{border:1px solid #e2e8f0;padding:7px 10px;text-align:left}
+.st-q-text td,.st-q-text th{border:1px solid rgba(255,255,255,.22);padding:7px 10px;text-align:left}
 
 .st-opts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .st-opt{display:flex;gap:11px;align-items:flex-start;padding:10px 13px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;font-size:.94rem;line-height:1.6;color:#334155}
@@ -190,8 +190,8 @@ seo_jsonld([
 .st-opt.is-answer .st-opt-label{background:#10b981;color:#fff}
 .st-answer-tag{margin-left:auto;flex:0 0 auto;font-size:.68rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#047857;background:#d1fae5;border-radius:999px;padding:3px 9px}
 
-.st-exp{margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:3px solid #10b981;border-radius:0 12px 12px 0;padding:13px 16px;font-size:.9rem;line-height:1.65;color:#475569}
-.st-exp strong{color:#0f172a}
+.st-exp{margin-top:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-left:3px solid #34d399;border-radius:0 12px 12px 0;padding:13px 16px;font-size:.9rem;line-height:1.65;color:#cfeade}
+.st-exp strong{color:#fff}
 
 .st-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .st-toggle{border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:.86rem;font-weight:600;padding:9px 16px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .18s ease}
@@ -389,9 +389,6 @@ seo_jsonld([
           <h2><?php echo htmlspecialchars($paper['title']); ?></h2>
           <p class="st-paper-meta">
             <span><?php echo number_format($total); ?> questions</span>
-            <?php if (!empty($paper['source_url'])): ?>
-              <span>&middot; <a href="<?php echo htmlspecialchars($paper['source_url']); ?>" rel="nofollow noopener" target="_blank">view the source</a></span>
-            <?php endif; ?>
           </p>
         </div>
 
@@ -476,6 +473,7 @@ seo_jsonld([
          score, the practice quizzes do that.</p>
     </div>
     <a class="st-btn" href="<?php echo SITE_URL; ?>/quizzes.php">Open the practice quizzes</a>
+    <a class="st-btn" style="background:#fff;color:#047857;border:1.5px solid #a7f3d0" href="<?php echo SITE_URL; ?>/cbt_setup.php?exam=<?php echo urlencode($examKey); ?>">Take a timed CBT exam</a>
   </div>
 </div>
 

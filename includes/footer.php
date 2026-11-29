@@ -31,6 +31,7 @@
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/materials.php" class="text-decoration-none text-muted transition-all d-inline-block">Study Materials</a></li>
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/tutorials.php" class="text-decoration-none text-muted transition-all d-inline-block">Video Tutorials</a></li>
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/quizzes.php" class="text-decoration-none text-muted transition-all d-inline-block">Practice Quizzes</a></li>
+                        <li class="mb-3"><a href="<?php echo SITE_URL; ?>/cbt.php" class="text-decoration-none text-muted transition-all d-inline-block">Take a CBT Exam</a></li>
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/universities.php" class="text-decoration-none text-muted transition-all d-inline-block">Universities</a></li>
                     </ul>
                 </div>

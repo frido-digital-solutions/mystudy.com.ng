@@ -630,7 +630,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
     </script>
     <?php endif; ?>
 
-    <?php if (isset($hasRewardNotif) && $hasRewardNotif && $rewardNotifData): ?>
+    <?php if (isset($hasRewardNotif) && $hasRewardNotif && $rewardNotifData && empty($GLOBALS["msb_exam_mode"])): ?>
     
     <style>
     /* ═══ Premium Reward Claim Modal ═══ */
@@ -1048,7 +1048,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
     <?php endif; ?>
 
     <!-- Admin Broadcast Modal (unique, non-conflicting) -->
-    <?php if (!empty($adminNotice)): ?>
+    <?php if (!empty($adminNotice) && empty($GLOBALS["msb_exam_mode"])): ?>
     <div class="modal fade" id="adminBroadcastModal" tabindex="-1" aria-labelledby="adminBroadcastModalLabel" aria-hidden="true" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
