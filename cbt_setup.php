@@ -40,7 +40,18 @@ foreach ((array)($_GET['subjects'] ?? []) as $slug) {
     if ($slug !== '' && !in_array($slug, $chosen, true)) $chosen[] = $slug;
 }
 
-$year        = (int)($_GET['year'] ?? ($years[0]['year'] ?? 0));
+// The year the papers are richest in: the one that holds the most questions.
+$defaultYear = 0;
+$bestCount = 0;
+foreach ($years as $row) {
+    if ((int)$row['questions'] > $bestCount) {
+        $bestCount = (int)$row['questions'];
+        $defaultYear = (int)$row['year'];
+    }
+}
+if ($defaultYear === 0 && $years) $defaultYear = (int)$years[0]['year'];
+
+$year        = (int)($_GET['year'] ?? $defaultYear);
 $perSubject  = (int)($_GET['count'] ?? 0);          // 0 = the standard
 $minutes     = (int)($_GET['minutes'] ?? 20);
 $standard    = $perSubject <= 0;
@@ -55,6 +66,16 @@ foreach ($chosen as $slug) {
     $planSubjects[] = ['slug' => $slug, 'name' => $subjectNames[$slug]];
 }
 $plan = $cbt->plan($examKey, $year, $planSubjects, $perSubject > 0 ? $perSubject : 40, $minutes, $standard);
+
+// How many questions each subject holds, for every year it has a paper.
+$subjectYears = [];
+foreach ($subjects as $subject) {
+    $yearsForSubject = [];
+    foreach ($subject['years'] as $row) {
+        $yearsForSubject[(int)$row['year']] = (int)$row['questions'];
+    }
+    $subjectYears[$subject['subject_slug']] = $yearsForSubject;
+}
 
 // ---------------------------------------------------------------- start
 $started  = false;
@@ -109,111 +130,125 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start
 }
 
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/cbt_theme.php';
 ?>
 
 <style>
-.cs-wrap{max-width:1060px;margin:0 auto;padding:28px 16px 60px}
-.cs-crumbs{font-size:.86rem;color:#64748b;margin-bottom:20px}
-.cs-crumbs a{color:#475569;text-decoration:none}
-.cs-crumbs a:hover{color:#059669}
-.cs-crumbs .sep{margin:0 7px;color:#cbd5e1}
-.cs-crumbs .here{color:#0f172a;font-weight:600}
+body { background-color: #f8fafc; }
 
-.cs-head{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px 26px;margin-bottom:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(15,23,42,.05)}
-.cs-head img{width:54px;height:54px;object-fit:contain}
-.cs-head h1{margin:0;font-size:clamp(1.35rem,3vw,1.9rem);font-weight:800;color:#0f172a;letter-spacing:-.02em}
-.cs-head p{margin:4px 0 0;font-size:.92rem;color:#64748b}
-
-.cs-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
-.cs-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px 24px;margin-bottom:18px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
-.cs-card h2{margin:0 0 4px;font-size:1.1rem;font-weight:800;color:#0f172a}
-.cs-card > p{margin:0 0 16px;font-size:.9rem;color:#64748b;line-height:1.6}
-
-.cs-modes{display:flex;gap:10px;flex-wrap:wrap}
-.cs-mode{flex:1 1 200px;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px 16px;cursor:pointer;background:#fff;transition:all .18s ease}
-.cs-mode:hover{border-color:#34d399}
-.cs-mode.on{border-color:#10b981;background:#ecfdf5}
-.cs-mode b{display:block;font-size:.95rem;font-weight:700;color:#0f172a}
-.cs-mode span{display:block;font-size:.8rem;color:#64748b;margin-top:3px;line-height:1.5}
-
-.cs-years{display:flex;gap:8px;flex-wrap:wrap}
-.cs-year{border:1.5px solid #e2e8f0;background:#fff;color:#334155;border-radius:999px;padding:9px 18px;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .18s ease}
-.cs-year:hover{border-color:#10b981;color:#059669}
-.cs-year.on{background:#10b981;border-color:#10b981;color:#fff}
-
-.cs-subjects{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.cs-subject{display:flex;align-items:center;gap:11px;border:1.5px solid #e2e8f0;border-radius:12px;padding:11px 14px;cursor:pointer;background:#fff;transition:all .16s ease}
-.cs-subject:hover{border-color:#34d399}
-.cs-subject.on{border-color:#10b981;background:#ecfdf5}
-.cs-subject input{width:18px;height:18px;accent-color:#10b981;flex:0 0 auto}
-.cs-subject .nm{flex:1 1 auto;font-weight:600;font-size:.92rem;color:#0f172a;min-width:0}
-.cs-subject .qt{font-size:.76rem;color:#64748b;white-space:nowrap}
-.cs-subject.off{opacity:.5}
-
-.cs-field{margin-bottom:18px}
-.cs-field:last-child{margin-bottom:0}
-.cs-field > label{display:block;font-size:.86rem;font-weight:700;color:#0f172a;margin-bottom:8px}
-.cs-field > p{margin:-4px 0 10px;font-size:.82rem;color:#64748b;line-height:1.55}
-.cs-chips{display:flex;gap:8px;flex-wrap:wrap}
-.cs-chip{border:1.5px solid #e2e8f0;background:#fff;color:#334155;border-radius:999px;padding:9px 16px;font-weight:700;font-size:.88rem;cursor:pointer;transition:all .16s ease}
-.cs-chip:hover{border-color:#10b981;color:#059669}
-.cs-chip.on{background:#10b981;border-color:#10b981;color:#fff}
-.cs-chip small{display:block;font-weight:500;font-size:.72rem;opacity:.85;margin-top:1px}
-
-.cs-summary{position:sticky;top:88px}
-.cs-sum-list{list-style:none;margin:0 0 16px;padding:0}
-.cs-sum-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:.9rem;color:#475569}
-.cs-sum-list li:last-child{border-bottom:0}
-.cs-sum-list b{color:#0f172a;font-weight:700;text-align:right}
-.cs-sum-list li.warn{color:#b45309}
-.cs-total{display:flex;justify-content:space-between;align-items:center;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:13px 16px;margin-bottom:14px}
-.cs-total span{font-size:.82rem;font-weight:700;color:#047857;text-transform:uppercase;letter-spacing:.05em}
-.cs-total b{font-size:1.35rem;font-weight:800;color:#065f46}
-.cs-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;text-decoration:none;font-weight:700;font-size:.95rem;padding:14px 24px;border-radius:999px;border:1.5px solid transparent;cursor:pointer;transition:all .18s ease}
-.cs-btn.primary{background:#10b981;color:#fff;box-shadow:0 10px 24px rgba(16,185,129,.28)}
-.cs-btn.primary:hover{background:#059669;color:#fff;transform:translateY(-2px)}
-.cs-btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
-.cs-note{margin:12px 0 0;font-size:.8rem;color:#94a3b8;line-height:1.5;text-align:center}
-.cs-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:14px;padding:14px 18px;margin-bottom:18px;font-size:.92rem}
-
-@media (max-width:900px){
-  .cs-layout{grid-template-columns:1fr}
-  .cs-summary{position:static}
+/* One step of the setup */
+.setup-step {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+    padding: 2rem 2.25rem;
+    margin-bottom: 1.75rem;
 }
-@media (max-width:640px){
-  .cs-wrap{padding:20px 14px 44px}
-  .cs-card{padding:18px 16px}
-  .cs-head{padding:18px}
+.setup-step h2 { margin: 0 0 .35rem; font-size: 1.35rem; font-weight: 900; color: #0f172a; letter-spacing: -.5px; }
+.setup-step > p { margin: 0 0 1.5rem; color: #64748b; font-size: .95rem; line-height: 1.6; }
+
+/* The subject cards, exactly as on the quiz builder */
+.subject-card { position: relative; }
+.subject-card .cbt-avail {
+    display: block; margin-top: .5rem; font-size: .72rem; font-weight: 700;
+    color: #94a3b8; text-transform: uppercase; letter-spacing: .5px;
+}
+.subject-card.selected .cbt-avail { color: #059669; }
+.subject-card .cbt-empty-year { color: #f59e0b; }
+.subject-card.selected .cbt-empty-year { color: #b45309; }
+
+/* The pills for the year, the question count and the time */
+.pill-choice { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.pill-choice .btn-check + .btn {
+    border: 2px solid #e2e8f0;
+    background: #fff;
+    color: #475569;
+    border-radius: 16px;
+    padding: 1rem 1.6rem;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: all .3s ease;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    text-align: center;
+}
+.pill-choice .btn-check:checked + .btn {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 10px 20px rgba(16,185,129,0.3);
+    transform: translateY(-3px);
+}
+.pill-choice .btn:hover { border-color: #cbd5e1; background: #f8fafc; }
+.pill-choice .btn-check:checked + .btn:hover { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+.pill-choice small { display: block; font-weight: 600; font-size: .72rem; opacity: .85; margin-top: .15rem; }
+
+/* The card that shows what the exam will be */
+.exam-summary {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    padding: 1.75rem;
+    position: sticky;
+    top: 1rem;
+}
+.exam-summary h3 { font-size: 1.2rem; font-weight: 900; color: #0f172a; margin: 0 0 .25rem; }
+.exam-summary > p { font-size: .88rem; color: #64748b; margin: 0 0 1.25rem; }
+.sum-row {
+    display: flex; justify-content: space-between; gap: 1rem; align-items: center;
+    padding: .7rem 0; border-bottom: 1px solid #f1f5f9; font-size: .92rem; color: #475569;
+}
+.sum-row:last-of-type { border-bottom: 0; }
+.sum-row b { color: #0f172a; font-weight: 800; text-align: right; }
+.sum-row.warn b { color: #b45309; }
+.sum-total {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px;
+    padding: .85rem 1.1rem; margin: 1.25rem 0 1rem;
+}
+.sum-total span { font-size: .74rem; font-weight: 800; color: #059669; text-transform: uppercase; letter-spacing: .5px; }
+.sum-total b { font-size: 1.35rem; font-weight: 900; color: #065f46; }
+.sum-hint { margin: .85rem 0 0; font-size: .78rem; color: #94a3b8; line-height: 1.5; text-align: center; }
+.setup-error {
+    background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+    border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-weight: 600;
+}
+.course-note {
+    background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 18px;
+    padding: 1.25rem 1.5rem; margin-bottom: 1.75rem;
+}
+.course-note b { color: #065f46; }
+.course-note p { margin: .35rem 0 0; font-size: .9rem; color: #047857; }
+
+@media (max-width: 991px) {
+    .exam-summary { position: static; }
+    .setup-step { padding: 1.5rem 1.25rem; }
+}
+@media (max-width: 640px) {
+    .pill-choice .btn-check + .btn { padding: .8rem 1.1rem; font-size: .92rem; }
 }
 </style>
 
-<div class="cs-wrap">
-    <nav aria-label="Breadcrumb" class="cs-crumbs">
-        <a href="<?php echo SITE_URL; ?>/">Home</a>
-        <span class="sep">/</span>
-        <a href="<?php echo SITE_URL; ?>/cbt.php">Take an exam</a>
-        <span class="sep">/</span>
-        <span class="here"><?php echo htmlspecialchars($examKey); ?> setup</span>
-    </nav>
+<div class="multi-hero">
+    <div class="container position-relative z-1">
+        <div class="multi-title-badge">
+            <i class="fas fa-magic me-2"></i> Custom Generator
+        </div>
+        <h1>Build Your Exam</h1>
+        <p class="lead">
+            Choose up to four subjects, the year, the number of questions and the time.
+            We build the paper from real past questions, and you see everything before the clock starts.
+        </p>
+    </div>
+</div>
 
+<div class="container pb-5">
     <?php if ($error): ?>
-        <div class="cs-error"><?php echo htmlspecialchars($error); ?></div>
+        <div class="setup-error"><i class="fas fa-exclamation-triangle me-2"></i><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
 
-    <div class="cs-head">
-        <?php $logo = seo_exam_logo($examKey); ?>
-        <?php if ($logo): ?>
-            <img src="<?php echo htmlspecialchars($logo); ?>" alt="<?php echo htmlspecialchars($examKey); ?> logo" width="54" height="54">
-        <?php endif; ?>
-        <div>
-            <h1>Set up your <?php echo htmlspecialchars($examKey); ?> CBT exam</h1>
-            <p><?php echo count($subjects); ?> subjects, <?php echo count($years); ?> years of papers. Choose what you want to sit.</p>
-        </div>
-    </div>
-
     <?php if ($course): ?>
-        <div class="cs-card" style="border-color:#a7f3d0;background:#f0fdf4">
-            <h2>Your course: <?php echo htmlspecialchars($course['name']); ?></h2>
+        <div class="course-note">
+            <b><i class="fas fa-graduation-cap me-2"></i><?php echo htmlspecialchars($course['name']); ?></b>
             <p>
                 The subjects of this course are already ticked:
                 <?php echo htmlspecialchars(implode(', ', array_column($course['subjects'], 'name'))); ?>.
@@ -226,130 +261,135 @@ require_once __DIR__ . '/includes/header.php';
         <input type="hidden" name="exam" value="<?php echo htmlspecialchars($examKey); ?>">
         <?php if ($course): ?><input type="hidden" name="course" value="<?php echo htmlspecialchars($course['key']); ?>"><?php endif; ?>
 
-        <div class="cs-layout">
-            <div>
-                <!-- 1. how many subjects -->
-                <div class="cs-card">
-                    <h2>1. How many subjects?</h2>
-                    <p><?php echo htmlspecialchars($examKey); ?> examines up to four subjects in one sitting. Take one, or take several together.</p>
-                    <div class="cs-modes">
-                        <label class="cs-mode<?php echo count($chosen) <= 1 ? ' on' : ''; ?>" id="modeSingle">
-                            <input type="radio" name="mode" value="single" class="d-none" <?php echo count($chosen) <= 1 ? 'checked' : ''; ?>>
-                            <b>Single subject</b>
-                            <span>One subject, one paper.</span>
+        <!-- 1. the subjects -->
+        <div class="setup-step">
+            <h2><span class="step-header">1</span> Choose your subjects</h2>
+            <p>
+                <span id="subjectCount" class="fw-bold text-success">0</span>/<?php echo (int)Cbt::MAX_SUBJECTS; ?> selected.
+                Each card shows how many questions that subject holds for the year you choose.
+            </p>
+
+            <div class="row g-3" id="subjectGrid">
+                <?php foreach ($subjects as $subject):
+                    $slug = $subject['subject_slug'];
+                    $available = (int)($subjectYears[$slug][$year] ?? 0);
+                    $on = in_array($slug, $chosen, true);
+                ?>
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <label class="w-100 h-100 m-0">
+                            <input type="checkbox" name="subjects[]" value="<?php echo htmlspecialchars($slug); ?>" class="subject-checkbox d-none" <?php echo $on ? 'checked' : ''; ?>>
+                            <div class="subject-card" data-slug="<?php echo htmlspecialchars($slug); ?>">
+                                <div class="check-indicator"><i class="fas fa-check"></i></div>
+                                <div class="subject-icon"><i class="fas fa-book text-success"></i></div>
+                                <div class="subject-name" style="font-size: .95rem;"><?php echo htmlspecialchars($subject['subject_name']); ?></div>
+                                <span class="cbt-avail<?php echo $available === 0 ? ' cbt-empty-year' : ''; ?>">
+                                    <?php echo $available > 0 ? number_format($available) . ' questions' : 'nearest year only'; ?>
+                                </span>
+                            </div>
                         </label>
-                        <label class="cs-mode<?php echo count($chosen) > 1 ? ' on' : ''; ?>" id="modeMulti">
-                            <input type="radio" name="mode" value="multi" class="d-none" <?php echo count($chosen) > 1 ? 'checked' : ''; ?>>
-                            <b>Up to four subjects</b>
-                            <span>Sit several subjects together, the way the real examination is sat.</span>
-                        </label>
                     </div>
-                </div>
-
-                <!-- 2. the year -->
-                <div class="cs-card">
-                    <h2>2. The year</h2>
-                    <p>
-                        The papers of this year are used. If a subject has no paper for the year you chose,
-                        the nearest year it does have is used instead, and the summary tells you which.
-                    </p>
-                    <div class="cs-years">
-                        <?php foreach ($years as $row): ?>
-                            <button type="button" class="cs-year<?php echo (int)$row['year'] === $year ? ' on' : ''; ?>" data-year="<?php echo (int)$row['year']; ?>">
-                                <?php echo (int)$row['year']; ?>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                    <input type="hidden" name="year" id="yearInput" value="<?php echo (int)$year; ?>">
-                </div>
-
-                <!-- 3. the subjects -->
-                <div class="cs-card">
-                    <h2>3. The subjects</h2>
-                    <p>Tick the subjects you want to sit. Each one shows how many questions it holds for the year you chose.</p>
-                    <div class="cs-subjects" id="subjectGrid">
-                        <?php foreach ($subjects as $subject):
-                            $slug = $subject['subject_slug'];
-                            $available = 0;
-                            $nearest = null;
-                            foreach ($subject['years'] as $row) {
-                                if ((int)$row['year'] === $year) $available = (int)$row['questions'];
-                                if ($nearest === null) $nearest = $row;
-                            }
-                            if ($available === 0 && $nearest) $available = (int)$nearest['questions'];
-                            $on = in_array($slug, $chosen, true);
-                        ?>
-                            <label class="cs-subject<?php echo $on ? ' on' : ''; ?>" data-slug="<?php echo htmlspecialchars($slug); ?>" data-name="<?php echo htmlspecialchars($subject['subject_name']); ?>">
-                                <input type="checkbox" name="subjects[]" value="<?php echo htmlspecialchars($slug); ?>" <?php echo $on ? 'checked' : ''; ?>>
-                                <span class="nm"><?php echo htmlspecialchars($subject['subject_name']); ?></span>
-                                <span class="qt"><?php echo number_format($available); ?> Q</span>
-                            </label>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <!-- 4. how many questions -->
-                <div class="cs-card">
-                    <h2>4. How many questions?</h2>
-                    <p>
-                        The <?php echo htmlspecialchars($examKey); ?> standard is 60 questions for Use of English and 40 for
-                        every other subject. You can keep that, or choose your own number.
-                    </p>
-                    <div class="cs-chips" id="countChips">
-                        <button type="button" class="cs-chip<?php echo $standard ? ' on' : ''; ?>" data-count="0">Default standard<small>English 60 · others 40</small></button>
-                        <?php foreach (Cbt::COUNT_CHOICES as $count): ?>
-                            <button type="button" class="cs-chip<?php echo (!$standard && $perSubject === $count) ? ' on' : ''; ?>" data-count="<?php echo $count; ?>"><?php echo $count; ?> each</button>
-                        <?php endforeach; ?>
-                    </div>
-                    <input type="hidden" name="count" id="countInput" value="<?php echo $standard ? 0 : $perSubject; ?>">
-                </div>
-
-                <!-- 5. the time -->
-                <div class="cs-card">
-                    <h2>5. The time</h2>
-                    <p>
-                        This is the time for each subject. Mathematics, Physics and Chemistry are given ten minutes
-                        more, because they are the subjects that need it.
-                    </p>
-                    <div class="cs-chips" id="timeChips">
-                        <?php foreach (Cbt::TIME_CHOICES as $choice): ?>
-                            <button type="button" class="cs-chip<?php echo $minutes === $choice ? ' on' : ''; ?>" data-minutes="<?php echo $choice; ?>">
-                                <?php echo $choice; ?> min<small><?php echo in_array('mathematics', Cbt::EXTRA_TIME_SUBJECTS, true) ? 'per subject' : 'per subject'; ?></small>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                    <input type="hidden" name="minutes" id="minutesInput" value="<?php echo (int)$minutes; ?>">
-                </div>
+                <?php endforeach; ?>
             </div>
-
-            <!-- the summary -->
-            <aside class="cs-summary">
-                <div class="cs-card">
-                    <h2>Your exam</h2>
-                    <p>Check it before you start.</p>
-
-                    <ul class="cs-sum-list" id="sumList"></ul>
-
-                    <div class="cs-total">
-                        <span>Total time</span>
-                        <b id="sumTime"><?php echo (int)$plan['total_minutes']; ?> min</b>
-                    </div>
-
-                    <?php if (function_exists('is_logged_in') && is_logged_in()): ?>
-                        <button type="submit" class="cs-btn primary" form="startForm">
-                            <i class="fas fa-play"></i> Start the exam
-                        </button>
-                    <?php else: ?>
-                        <a class="cs-btn primary" href="<?php echo htmlspecialchars(SITE_URL . '/login.php?return=' . rawurlencode('/cbt_setup.php?exam=' . $examKey)); ?>">
-                            <i class="fas fa-right-to-bracket"></i> Sign in to start
-                        </a>
-                        <p class="cs-note">It is free, and you will come straight back to this page.</p>
-                    <?php endif; ?>
-                    <p class="cs-note">The clock starts when the exam opens. You can submit before the time is up.</p>
-                </div>
-            </aside>
         </div>
+
+        <!-- 2. the year -->
+        <div class="setup-step">
+            <h2><span class="step-header">2</span> Choose the year</h2>
+            <p>
+                The papers of this year are used. If a subject has no paper for the year you chose,
+                the nearest year it does have is used instead, and the summary tells you which one.
+            </p>
+            <div class="pill-choice" id="yearChoices">
+                <?php foreach ($years as $row): ?>
+                    <input type="radio" class="btn-check" name="yearChoice" id="year<?php echo (int)$row['year']; ?>"
+                           value="<?php echo (int)$row['year']; ?>" <?php echo (int)$row['year'] === $year ? 'checked' : ''; ?>>
+                    <label class="btn" for="year<?php echo (int)$row['year']; ?>">
+                        <?php echo (int)$row['year']; ?>
+                        <small><?php echo number_format((int)$row['questions']); ?> questions</small>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <input type="hidden" name="year" id="yearInput" value="<?php echo (int)$year; ?>">
+        </div>
+
+        <!-- 3. the number of questions -->
+        <div class="setup-step">
+            <h2><span class="step-header">3</span> How many questions?</h2>
+            <p>
+                The <?php echo htmlspecialchars($examKey); ?> standard is 60 questions for Use of English and 40 for
+                every other subject. You can keep that, or choose your own number.
+            </p>
+            <div class="pill-choice" id="countChoices">
+                <input type="radio" class="btn-check" name="countChoice" id="count0" value="0" <?php echo $standard ? 'checked' : ''; ?>>
+                <label class="btn" for="count0">
+                    Default standard
+                    <small>English 60 &middot; others 40</small>
+                </label>
+                <?php foreach (Cbt::COUNT_CHOICES as $count): ?>
+                    <input type="radio" class="btn-check" name="countChoice" id="count<?php echo (int)$count; ?>"
+                           value="<?php echo (int)$count; ?>" <?php echo (!$standard && $perSubject === $count) ? 'checked' : ''; ?>>
+                    <label class="btn" for="count<?php echo (int)$count; ?>">
+                        <?php echo (int)$count; ?> each
+                        <small>every subject</small>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <input type="hidden" name="count" id="countInput" value="<?php echo $standard ? 0 : $perSubject; ?>">
+        </div>
+
+        <!-- 4. the time -->
+        <div class="setup-step">
+            <h2><span class="step-header">4</span> How much time?</h2>
+            <p>
+                This is the time for each subject. Mathematics, Physics and Chemistry are given ten minutes
+                more, because they are the subjects that need it.
+            </p>
+            <div class="pill-choice" id="timeChoices">
+                <?php foreach (Cbt::TIME_CHOICES as $choice): ?>
+                    <input type="radio" class="btn-check" name="timeChoice" id="time<?php echo (int)$choice; ?>"
+                           value="<?php echo (int)$choice; ?>" <?php echo $minutes === $choice ? 'checked' : ''; ?>>
+                    <label class="btn" for="time<?php echo (int)$choice; ?>">
+                        <?php echo (int)$choice; ?> min
+                        <small>per subject</small>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <input type="hidden" name="minutes" id="minutesInput" value="<?php echo (int)$minutes; ?>">
+        </div>
+
+        <input type="hidden" id="subjectsData" value="<?php echo htmlspecialchars(json_encode($subjectYears)); ?>">
+        <input type="hidden" id="namesData" value="<?php echo htmlspecialchars(json_encode($subjectNames)); ?>">
     </form>
+
+    <!-- what the student is about to sit -->
+    <div class="exam-summary">
+        <h3>Your exam</h3>
+        <p>Check it before you start.</p>
+
+        <div id="sumRows">
+            <div class="sum-row"><span>Subjects</span><b id="sumSubjects">0</b></div>
+            <div class="sum-row"><span>Questions</span><b id="sumQuestions">0</b></div>
+            <div class="sum-row"><span>Time for each subject</span><b id="sumEach">20 min</b></div>
+        </div>
+        <div id="sumSubjectList"></div>
+
+        <div class="sum-total">
+            <span>Total time</span>
+            <b id="sumTime">0 min</b>
+        </div>
+
+        <?php if (function_exists('is_logged_in') && is_logged_in()): ?>
+            <button type="button" class="btn btn-start-quiz w-100" id="confirmBtn">
+                <i class="fas fa-check-circle me-2"></i> Confirm &amp; Start Exam
+            </button>
+        <?php else: ?>
+            <a class="btn btn-start-quiz w-100" href="<?php echo htmlspecialchars(SITE_URL . '/login.php?return=' . rawurlencode('/cbt_setup.php?exam=' . $examKey)); ?>">
+                <i class="fas fa-right-to-bracket me-2"></i> Sign in to start
+            </a>
+            <p class="sum-hint">It is free, and you will come straight back to this page.</p>
+        <?php endif; ?>
+        <p class="sum-hint">The clock starts when the exam opens. You can submit before the time is up.</p>
+    </div>
 
     <form method="post" id="startForm" style="display:none">
         <input type="hidden" name="action" value="start">
@@ -361,18 +401,46 @@ require_once __DIR__ . '/includes/header.php';
     </form>
 </div>
 
+<!-- the last check before the clock starts -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25);">
+      <div class="modal-header border-0 p-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff;">
+        <h5 class="modal-title fw-bold" id="confirmModalLabel" style="font-size: 1.25rem;">
+          <i class="fas fa-clipboard-check me-2"></i>Your exam is ready
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div id="confirmBody"></div>
+        <div class="sum-total mt-3" style="margin-bottom: 0;">
+          <span>Total time</span>
+            <b id="confirmTime">0 min</b>
+        </div>
+      </div>
+      <div class="modal-footer border-0 p-4 pt-0">
+        <button type="button" class="btn rounded-pill fw-bold px-4" style="border: 2px solid #e2e8f0; color: #475569;" data-bs-dismiss="modal">
+          Go back
+        </button>
+        <button type="submit" class="btn btn-start-quiz" form="startForm" style="padding: .9rem 2.2rem; font-size: 1.05rem;">
+          <i class="fas fa-play me-2"></i> Start Exam
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
     var EXAM = <?php echo json_encode($examKey); ?>;
-    var STANDARD = <?php echo $standard ? 'true' : 'false'; ?>;
-    var EXTRA = <?php echo json_encode(Cbt::EXTRA_TIME_SUBJECTS); ?>;
     var ENGLISH = <?php echo json_encode(Cbt::ENGLISH_SUBJECT); ?>;
+    var EXTRA = <?php echo json_encode(Cbt::EXTRA_TIME_SUBJECTS); ?>;
     var MAX_SUBJECTS = <?php echo (int)Cbt::MAX_SUBJECTS; ?>;
-    var TIME_CHOICES = <?php echo json_encode(Cbt::TIME_CHOICES); ?>;
 
     var grid = document.getElementById('subjectGrid');
-    var sumList = document.getElementById('sumList');
-    var sumTime = document.getElementById('sumTime');
+    var counts = JSON.parse(document.getElementById('subjectsData').value || '{}');
+    var names = JSON.parse(document.getElementById('namesData').value || '{}');
+
     var yearInput = document.getElementById('yearInput');
     var countInput = document.getElementById('countInput');
     var minutesInput = document.getElementById('minutesInput');
@@ -380,131 +448,177 @@ require_once __DIR__ . '/includes/header.php';
     var startCount = document.getElementById('startCount');
     var startMinutes = document.getElementById('startMinutes');
     var startSubjects = document.getElementById('startSubjects');
-    var modeSingle = document.getElementById('modeSingle');
-    var modeMulti = document.getElementById('modeMulti');
 
-    function selected() {
-        var boxes = grid.querySelectorAll('input[type=checkbox]:checked');
-        return Array.prototype.slice.call(boxes);
+    /** How many questions a subject holds for the year in hand, or the nearest year it has. */
+    function availableFor(slug) {
+        var years = counts[slug] || {};
+        var wanted = parseInt(yearInput.value, 10);
+        if (years[wanted]) return { count: years[wanted], exact: true, year: wanted };
+
+        var best = 0;
+        var bestGap = null;
+        Object.keys(years).forEach(function (year) {
+            var gap = Math.abs(parseInt(year, 10) - wanted);
+            if (bestGap === null || gap < bestGap) { bestGap = gap; best = years[year]; }
+        });
+        return { count: best || 0, exact: false, year: 0 };
     }
 
-    function refreshSummary() {
-        var boxes = selected();
+    function checked() {
+        return Array.prototype.slice.call(grid.querySelectorAll('input[type=checkbox]:checked'));
+    }
+
+    function chosen() {
+        return checked().map(function (box) {
+            var info = availableFor(box.value);
+            return {
+                slug: box.value,
+                name: names[box.value] || box.value,
+                available: info.count,
+                exact: info.exact
+            };
+        });
+    }
+
+    function wanted(slug) {
         var count = parseInt(countInput.value, 10);
-        var standard = count <= 0;
-        var minutes = parseInt(minutesInput.value, 10);
-        var year = parseInt(yearInput.value, 10);
-
-        var rows = [];
-        var totalTime = 0;
-        var totalQuestions = 0;
-
-        boxes.forEach(function (box) {
-            var slug = box.value;
-            var name = box.closest('.cs-subject').getAttribute('data-name');
-            var q = standard ? (slug === ENGLISH ? 60 : 40) : count;
-            var extra = EXTRA.indexOf(slug) !== -1 ? 10 : 0;
-            var time = minutes + extra;
-            totalTime += time;
-            totalQuestions += q;
-            rows.push({slug: slug, name: name, q: q, time: time, extra: extra});
-        });
-
-        var html = '';
-        rows.forEach(function (row) {
-            html += '<li><span>' + row.name + (row.extra ? ' <small style="color:#059669">(+' + row.extra + ' min)</small>' : '') +
-                    '</span><b>' + row.q + ' Q · ' + row.time + ' min</b></li>';
-        });
-        if (!rows.length) {
-            html = '<li><span style="color:#94a3b8">No subject chosen yet</span><b>-</b></li>';
-        } else {
-            html += '<li><span>Total questions</span><b>' + totalQuestions + '</b></li>';
-            html += '<li><span>Year</span><b>' + year + '</b></li>';
-        }
-        sumList.innerHTML = html;
-        sumTime.textContent = totalTime + ' min';
-
-        startYear.value = year;
-        startCount.value = count;
-        startMinutes.value = minutes;
-        startSubjects.innerHTML = '';
-        boxes.forEach(function (box) {
-            var input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'subjects[]';
-            input.value = box.value;
-            startSubjects.appendChild(input);
-        });
+        if (count <= 0) return slug === ENGLISH ? 60 : 40;
+        return count;
     }
 
+    function minutesFor(slug) {
+        var base = parseInt(minutesInput.value, 10);
+        return EXTRA.indexOf(slug) !== -1 ? base + 10 : base;
+    }
+
+    function refresh() {
+        var boxes = checked();
+        var list = chosen();
+
+        document.getElementById('subjectCount').textContent = boxes.length;
+
+        // Every card shows the questions that subject holds for the year in hand.
+        Array.prototype.forEach.call(grid.querySelectorAll('.subject-card'), function (card) {
+            var box = card.closest('label').querySelector('input[type=checkbox]');
+            card.classList.toggle('selected', box.checked);
+
+            var info = availableFor(card.getAttribute('data-slug'));
+            var label = card.querySelector('.cbt-avail');
+            if (info.count > 0) {
+                label.textContent = info.exact
+                    ? info.count.toLocaleString() + ' questions'
+                    : info.count.toLocaleString() + ' questions (' + nearestYear(card.getAttribute('data-slug')) + ')';
+                label.classList.remove('cbt-empty-year');
+            } else {
+                label.textContent = 'no paper yet';
+                label.classList.add('cbt-empty-year');
+            }
+        });
+
+        var totalQuestions = 0;
+        var totalMinutes = 0;
+        var listHtml = '';
+
+        list.forEach(function (subject) {
+            var q = Math.min(wanted(subject.slug), subject.available);
+            var m = minutesFor(subject.slug);
+            totalQuestions += q;
+            totalMinutes += m;
+
+            var name = subject.name;
+            if (EXTRA.indexOf(subject.slug) !== -1) {
+                name += ' <span class="text-success fw-bold" style="font-size:.78rem">+10 min</span>';
+            }
+            listHtml += '<div class="sum-row"><span>' + name + '</span><b>' + q + ' Q &middot; ' + m + ' min</b></div>';
+        });
+
+        document.getElementById('sumSubjects').textContent = list.length;
+        document.getElementById('sumQuestions').textContent = totalQuestions;
+        document.getElementById('sumEach').textContent = minutesInput.value + ' min';
+        document.getElementById('sumTime').textContent = totalMinutes + ' min';
+        document.getElementById('sumSubjectList').innerHTML = listHtml;
+    }
+
+    /** The nearest year a subject has a paper for. */
+    function nearestYear(slug) {
+        var years = Object.keys(counts[slug] || {});
+        if (!years.length) return '';
+        var wanted = parseInt(yearInput.value, 10);
+        var best = years[0];
+        var bestGap = null;
+        years.forEach(function (year) {
+            var gap = Math.abs(parseInt(year, 10) - wanted);
+            if (bestGap === null || gap < bestGap) { bestGap = gap; best = year; }
+        });
+        return best;
+    }
+
+    // Picking subjects
     grid.addEventListener('change', function (event) {
         var box = event.target;
-        if (!box.matches('input[type=checkbox]')) return;
-        var on = box.checked;
-        box.closest('.cs-subject').classList.toggle('on', on);
-
-        if (on && selected().length > MAX_SUBJECTS) {
+        if (!box || box.type !== 'checkbox') return;
+        if (box.checked && checked().length > MAX_SUBJECTS) {
             box.checked = false;
-            box.closest('.cs-subject').classList.remove('on');
-            alert('You can sit at most ' + MAX_SUBJECTS + ' subjects in one examination.');
+            alert('You can only select up to ' + MAX_SUBJECTS + ' subjects.');
+            return;
         }
-        if (modeMulti && !modeMulti.classList.contains('on')) {
-            modeMulti.classList.add('on');
-            modeSingle.classList.remove('on');
-            modeMulti.querySelector('input').checked = true;
-            modeSingle.querySelector('input').checked = false;
-        }
-        refreshSummary();
+        refresh();
     });
 
-    document.querySelectorAll('.cs-year').forEach(function (button) {
-        button.addEventListener('click', function () {
-            document.querySelectorAll('.cs-year').forEach(function (b) { b.classList.remove('on'); });
-            button.classList.add('on');
-            yearInput.value = button.getAttribute('data-year');
-            refreshSummary();
-            var url = new URL(window.location.href);
-            url.searchParams.set('year', button.getAttribute('data-year'));
-            window.history.replaceState({}, '', url.toString());
+    // The pills
+    function bindPills(id, target) {
+        var group = document.getElementById(id);
+        if (!group) return;
+        group.addEventListener('change', function () {
+            var picked = group.querySelector('input:checked');
+            if (!picked) return;
+            target.value = picked.value;
+            refresh();
         });
-    });
+    }
+    bindPills('yearChoices', yearInput);
+    bindPills('countChoices', countInput);
+    bindPills('timeChoices', minutesInput);
 
-    document.querySelectorAll('#countChips .cs-chip').forEach(function (chip) {
-        chip.addEventListener('click', function () {
-            document.querySelectorAll('#countChips .cs-chip').forEach(function (c) { c.classList.remove('on'); });
-            chip.classList.add('on');
-            countInput.value = chip.getAttribute('data-count');
-            refreshSummary();
-        });
-    });
-
-    document.querySelectorAll('#timeChips .cs-chip').forEach(function (chip) {
-        chip.addEventListener('click', function () {
-            document.querySelectorAll('#timeChips .cs-chip').forEach(function (c) { c.classList.remove('on'); });
-            chip.classList.add('on');
-            minutesInput.value = chip.getAttribute('data-minutes');
-            refreshSummary();
-        });
-    });
-
-    [modeSingle, modeMulti].forEach(function (mode) {
-        mode.addEventListener('click', function () {
-            modeSingle.classList.toggle('on', mode === modeSingle);
-            modeMulti.classList.toggle('on', mode === modeMulti);
-            modeSingle.querySelector('input').checked = (mode === modeSingle);
-            modeMulti.querySelector('input').checked = (mode === modeMulti);
-            if (mode === modeSingle && selected().length > 1) {
-                var boxes = selected();
-                for (var i = 1; i < boxes.length; i++) {
-                    boxes[i].checked = false;
-                    boxes[i].closest('.cs-subject').classList.remove('on');
-                }
+    // The last check
+    var confirmBtn = document.getElementById('confirmBtn');
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', function () {
+            var list = chosen();
+            if (!list.length) {
+                alert('Choose at least one subject.');
+                return;
             }
-            refreshSummary();
-        });
-    });
+            startYear.value = yearInput.value;
+            startCount.value = countInput.value;
+            startMinutes.value = minutesInput.value;
+            startSubjects.innerHTML = list.map(function (subject) {
+                return '<input type="hidden" name="subjects[]" value="' + subject.slug + '">';
+            }).join('');
 
-    refreshSummary();
+            var totalQuestions = 0;
+            var totalMinutes = 0;
+            var rows = '';
+            list.forEach(function (subject) {
+                var q = Math.min(wanted(subject.slug), subject.available);
+                var m = minutesFor(subject.slug);
+                totalQuestions += q;
+                totalMinutes += m;
+                var name = subject.name;
+                if (EXTRA.indexOf(subject.slug) !== -1) name += ' <span class="text-success fw-bold" style="font-size:.78rem">(+10 min)</span>';
+                rows += '<div class="sum-row"><span>' + name + '</span><b>' + q + ' questions &middot; ' + m + ' min</b></div>';
+            });
+            rows += '<div class="sum-row"><span>Examination</span><b>' + EXAM + ' &middot; ' + yearInput.value + '</b></div>';
+
+            document.getElementById('confirmBody').innerHTML = rows;
+            document.getElementById('confirmTime').textContent = totalMinutes + ' min';
+
+            var modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+            modal.show();
+        });
+    }
+
+    refresh();
 })();
 </script>
 
