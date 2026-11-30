@@ -141,6 +141,87 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
         /* We remove the custom black ::before/::after lines and let Bootstrap handle the icon, just keeping critical display logic */
         .collapse:not(.show){display:none}
         @media(min-width:992px){.collapse{display:flex!important}.navbar-toggler{display:none}.navbar-nav{align-items:center}}
+
+        /* ========================================= */
+        /* THE TOP BAR                             */
+        /* ========================================= */
+        .msb-topbar-icon{
+            width:40px;height:40px;border-radius:50%;
+            display:inline-flex;align-items:center;justify-content:center;
+            color:var(--text-dark);text-decoration:none;border:none;background:transparent;
+            font-size:1.15rem;cursor:pointer;transition:all .2s ease;position:relative;
+        }
+        .msb-topbar-icon:hover{background:#f1f5f9;color:var(--primary)}
+        .msb-user-btn{
+            display:flex;align-items:center;gap:.5rem;padding:.25rem .55rem .25rem .25rem;
+            border-radius:50px;border:1px solid #e2e8f0;background:#fff;text-decoration:none;
+            transition:all .2s ease;
+        }
+        .msb-user-btn:hover{border-color:var(--primary);background:#f0fdf4}
+        .msb-user-btn img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+        .msb-user-btn .msb-user-name{font-weight:700;font-size:.88rem;color:#0f172a;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .msb-user-menu .dropdown-item{padding:.6rem .9rem;border-radius:10px;font-weight:600;font-size:.92rem;display:flex;align-items:center;gap:.7rem}
+        .msb-user-menu .dropdown-item i{width:20px;text-align:center;color:#94a3b8}
+        .msb-user-menu .dropdown-item:hover{background:#f0fdf4;color:#065f46}
+        .msb-user-menu .dropdown-item:hover i{color:var(--primary)}
+
+        /* ========================================= */
+        /* THE SIDE BAR                            */
+        /* ========================================= */
+        .msb-sidebar{position:fixed;inset:0;z-index:1070;pointer-events:none}
+        .msb-sidebar.open{pointer-events:auto}
+        .msb-sidebar-backdrop{
+            position:absolute;inset:0;background:rgba(15,23,42,.5);
+            opacity:0;transition:opacity .28s ease;backdrop-filter:blur(2px);
+        }
+        .msb-sidebar.open .msb-sidebar-backdrop{opacity:1}
+        .msb-sidebar-panel{
+            position:absolute;left:0;top:0;bottom:0;width:288px;max-width:86vw;
+            background:#fff;box-shadow:8px 0 34px rgba(15,23,42,.18);
+            transform:translateX(-100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+            display:flex;flex-direction:column;
+        }
+        .msb-sidebar.open .msb-sidebar-panel{transform:translateX(0)}
+        .msb-sidebar-head{
+            display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+            padding:1rem 1.15rem;border-bottom:1px solid #f1f5f9;flex-shrink:0;
+        }
+        .msb-sidebar-head .navbar-brand{font-size:1.1rem}
+        .msb-sidebar-close{
+            width:34px;height:34px;border-radius:50%;border:none;background:#f1f5f9;color:#475569;
+            cursor:pointer;font-size:.95rem;transition:all .2s ease;
+        }
+        .msb-sidebar-close:hover{background:#fee2e2;color:#dc2626}
+        .msb-sidebar-body{overflow-y:auto;padding:1rem .85rem 2rem;flex:1}
+        .msb-sidebar-label{
+            font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+            color:#94a3b8;padding:.9rem .75rem .35rem;
+        }
+        .msb-side-link{
+            display:flex;align-items:center;gap:.8rem;padding:.62rem .75rem;border-radius:12px;
+            color:#334155;text-decoration:none;font-weight:600;font-size:.93rem;transition:all .18s ease;
+        }
+        .msb-side-link i{
+            width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+            background:#f1f5f9;color:#64748b;font-size:.88rem;flex-shrink:0;transition:all .18s ease;
+        }
+        .msb-side-link:hover{background:#f0fdf4;color:#065f46}
+        .msb-side-link:hover i{background:#d1fae5;color:#059669}
+        .msb-side-link.active{background:#ecfdf5;color:#047857}
+        .msb-side-link.active i{background:var(--primary);color:#fff}
+        .msb-side-link .msb-side-badge{
+            margin-left:auto;background:var(--primary);color:#fff;border-radius:50px;
+            font-size:.68rem;font-weight:800;padding:.1rem .45rem;
+        }
+        .msb-sidebar-foot{
+            padding:.85rem 1rem 0;margin-top:.5rem;border-top:1px solid #f1f5f9;
+            font-size:.78rem;color:#94a3b8;
+        }
+        body.msb-sidebar-open{overflow:hidden}
+        @media(max-width:991px){
+            .msb-user-btn .msb-user-name{display:none}
+            .msb-user-btn{padding:.25rem}
+        }
         
         /* Hero critical */
         .hero-warm{padding:3rem 0;position:relative;overflow:hidden;background:linear-gradient(135deg,#f0fdf4 0%,#ecfdf5 50%,#d1fae5 100%)}
@@ -233,7 +314,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
 <body>
     <!-- Navigation -->
     <?php if (empty($GLOBALS["msb_exam_mode"])): ?>
-    <nav class="navbar navbar-expand-lg sticky-top">
+    <nav class="navbar navbar-expand-lg sticky-top msb-topbar">
         <div class="container">
             <a class="navbar-brand" href="<?php echo SITE_URL; ?>/">
                 <?php if (site_logo_url() !== ''): ?>
@@ -243,126 +324,165 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                 <?php endif; ?>
                 <?php echo SITE_NAME; ?>
             </a>
-            
-            <div class="d-flex align-items-center d-lg-none">
-                <!-- Notifications Bell - Always visible on mobile -->
-                <?php if (is_logged_in()): 
-                    // Load notification count
+
+            <div class="d-flex align-items-center gap-1 gap-sm-2 ms-auto">
+                <?php if (is_logged_in()):
                     require_once __DIR__ . '/../models/Notification.php';
                     $notifModel = new Notification($pdo);
                     $unreadCount = $notifModel->getUnreadCount((int)$_SESSION['user_id']);
                     $recentNotifs = $notifModel->getUserNotifications((int)$_SESSION['user_id'], 5);
-                    // Load unread message count
                     require_once __DIR__ . '/../models/Message.php';
                     $msgModelNav = new Message($pdo);
                     $unreadMsgCount = $msgModelNav->getUnreadTotal((int)$_SESSION['user_id']);
                 ?>
-                    <a href="#" data-bs-toggle="modal" data-bs-target="#notifModal" class="position-relative text-decoration-none me-3" title="Notifications" aria-label="Notifications<?php echo $unreadCount > 0 ? ' (' . $unreadCount . ' unread)' : ''; ?>" style="color: var(--text-dark);">
-                        <i class="fas fa-bell" style="font-size:1.3rem;" aria-hidden="true"></i>
+                    <!-- Notifications -->
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#notifModal" class="msb-topbar-icon position-relative" title="Notifications" aria-label="Notifications<?php echo $unreadCount > 0 ? ' (' . $unreadCount . ' unread)' : ''; ?>">
+                        <i class="fas fa-bell" aria-hidden="true"></i>
                         <?php if ($unreadCount > 0): ?>
                         <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem;">
                             <?php echo $unreadCount > 9 ? '9+' : $unreadCount; ?>
                         </span>
                         <?php endif; ?>
                     </a>
-                    <!-- Chat icon - Mobile -->
-                    <a href="<?php echo SITE_URL; ?>/messages.php" class="position-relative text-decoration-none me-3" title="Messages" aria-label="Messages<?php echo $unreadMsgCount > 0 ? ' (' . $unreadMsgCount . ' unread)' : ''; ?>" style="color: var(--text-dark);" id="navChatBtnMobile">
-                        <i class="fas fa-comment-dots" style="font-size:1.3rem;" aria-hidden="true"></i>
+
+                    <!-- Messages -->
+                    <a href="<?php echo SITE_URL; ?>/messages.php" class="msb-topbar-icon position-relative" title="Messages" aria-label="Messages<?php echo $unreadMsgCount > 0 ? ' (' . $unreadMsgCount . ' unread)' : ''; ?>" id="navChatBtnDesktop">
+                        <i class="fas fa-comment-dots" aria-hidden="true"></i>
                         <?php if ($unreadMsgCount > 0): ?>
-                        <span id="msgBadgeMobile" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:0.65rem;">
+                        <span id="msgBadgeDesktop" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:0.65rem;">
                             <?php echo $unreadMsgCount > 9 ? '9+' : $unreadMsgCount; ?>
                         </span>
                         <?php endif; ?>
                     </a>
-                <?php endif; ?>
-                
-                <button class="navbar-toggler border-0 px-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navbarNav">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-            </div>
-            
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav mx-auto">
-                    <li class="nav-item">
-                        <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) === 'index.php' ? 'active' : ''; ?>" href="<?php echo SITE_URL; ?>/">Home</a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Explore</a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item fw-bold text-primary" href="<?php echo SITE_URL; ?>/users.php"><i class="fas fa-users"></i> Find Friends</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/materials.php"><i class="fas fa-book-open"></i> Study Materials</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/study.php"><i class="fas fa-layer-group"></i> Past Questions Library</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/tutorials.php"><i class="fab fa-youtube"></i> Video Tutorials</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/quizzes.php"><i class="fas fa-brain"></i> Practice Quizzes</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/discussions.php"><i class="fas fa-comments text-info"></i> Community Forum</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/battle_hub.php"><i class="fas fa-khanda text-warning"></i> Battle Hub</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/blog.php"><i class="fas fa-newspaper"></i> Blog Posts</a></li>
-                        </ul>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) === 'leaderboard.php' ? 'active' : ''; ?>" href="<?php echo SITE_URL; ?>/leaderboard.php">Leaderboard</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) === 'about.php' ? 'active' : ''; ?>" href="<?php echo SITE_URL; ?>/about.php">About</a>
-                    </li>
-                    <?php if (is_logged_in()): ?>
-                    <li class="nav-item ms-lg-2">
-                        <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) === 'dashboard.php' ? 'active' : ''; ?> fw-bold" href="<?php echo SITE_URL; ?>/dashboard.php" style="color: var(--primary);">Dashboard</a>
-                    </li>
-                    <?php endif; ?>
-                </ul>
-                
-                <div class="d-flex gap-2 align-items-center">
-                    <?php if (is_logged_in()): ?>
-                        <!-- Desktop Notifications Bell -->
-                        <a href="#" data-bs-toggle="modal" data-bs-target="#notifModal" class="position-relative text-decoration-none me-3 d-none d-lg-flex align-items-center" title="Notifications" aria-label="Notifications<?php echo $unreadCount > 0 ? ' (' . $unreadCount . ' unread)' : ''; ?>" style="color: var(--text-dark);">
-                            <i class="fas fa-bell" style="font-size:1.3rem;" aria-hidden="true"></i>
-                            <?php if ($unreadCount > 0): ?>
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem;">
-                                <?php echo $unreadCount > 9 ? '9+' : $unreadCount; ?>
-                            </span>
-                            <?php endif; ?>
-                        </a>
-                        <!-- Chat icon - Desktop -->
-                        <a href="<?php echo SITE_URL; ?>/messages.php" class="position-relative text-decoration-none me-3 d-none d-lg-flex align-items-center" title="Messages" aria-label="Messages<?php echo $unreadMsgCount > 0 ? ' (' . $unreadMsgCount . ' unread)' : ''; ?>" style="color: var(--text-dark);" id="navChatBtnDesktop">
-                            <i class="fas fa-comment-dots" style="font-size:1.3rem;" aria-hidden="true"></i>
-                            <?php if ($unreadMsgCount > 0): ?>
-                            <span id="msgBadgeDesktop" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:0.65rem;">
-                                <?php echo $unreadMsgCount > 9 ? '9+' : $unreadMsgCount; ?>
-                            </span>
-                            <?php endif; ?>
-                        </a>
-                        
-                        <!-- Logged In -->
-                        <div class="dropdown">
-                            <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static">
-                                <img src="<?php echo !empty($_SESSION['user_picture']) ? (SITE_URL . '/' . ltrim(htmlspecialchars($_SESSION['user_picture']), '/')) : (SITE_URL . '/assets/img/default-avatar.png'); ?>" alt="User" class="user-avatar me-2">
-                                <span class="d-none d-md-inline fw-500"><?php echo htmlspecialchars($_SESSION['user_name']); ?></span>
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end" style="max-height: 70vh; overflow-y: auto;">
-                                <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/dashboard.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
-                                <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user"></i> My Profile</a></li>
-                                <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/battle_arena.php"><i class="fas fa-khanda text-warning"></i> Battle Arena</a></li>
-                                <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots text-primary"></i> Messages<?php if ($unreadMsgCount > 0): ?> <span class="badge bg-primary rounded-pill ms-1"><?php echo $unreadMsgCount; ?></span><?php endif; ?></a></li>
-                                <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a></li>
-                                <?php if (has_role('admin')): ?>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item text-danger" href="<?php echo SITE_URL; ?>/admin/"><i class="fas fa-lock"></i> Admin Panel</a></li>
-                                <?php endif; ?>
+
+                    <!-- The account of the student -->
+                    <div class="dropdown">
+                        <button class="msb-user-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <img src="<?php echo !empty($_SESSION['user_picture']) ? (SITE_URL . '/' . ltrim(htmlspecialchars($_SESSION['user_picture']), '/')) : (SITE_URL . '/assets/img/default-avatar.png'); ?>" alt="Your profile">
+                            <span class="msb-user-name"><?php echo htmlspecialchars($_SESSION['user_name']); ?></span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end msb-user-menu">
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/dashboard.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user"></i> My Profile</a></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/battle_arena.php"><i class="fas fa-khanda"></i> Battle Arena</a></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots"></i> Messages<?php if ($unreadMsgCount > 0): ?> <span class="badge bg-primary rounded-pill ms-1"><?php echo $unreadMsgCount; ?></span><?php endif; ?></a></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a></li>
+                            <?php if (has_role('admin')): ?>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
-                            </ul>
-                        </div>
-                    <?php else: ?>
-                        <!-- Not Logged In -->
-                        <a href="<?php echo htmlspecialchars(msb_auth_url('login')); ?>" class="btn-login">Log in</a>
-                        <a href="<?php echo htmlspecialchars(msb_auth_url('register')); ?>" class="btn-signup">Sign Up</a>
-                    <?php endif; ?>
-                </div>
+                                <li><a class="dropdown-item text-danger" href="<?php echo SITE_URL; ?>/admin/"><i class="fas fa-lock"></i> Admin Panel</a></li>
+                            <?php endif; ?>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                        </ul>
+                    </div>
+                <?php else: ?>
+                    <a href="<?php echo htmlspecialchars(msb_auth_url('login')); ?>" class="btn-login">Log in</a>
+                    <a href="<?php echo htmlspecialchars(msb_auth_url('register')); ?>" class="btn-signup">Sign Up</a>
+                <?php endif; ?>
+
+                <!-- The side bar, which holds every page of the site -->
+                <button type="button" class="msb-topbar-icon" id="msbSidebarToggle" title="Menu" aria-label="Open the menu" aria-controls="msbSidebar" aria-expanded="false">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
+                </button>
             </div>
         </div>
     </nav>
+
+    <!-- ========================================= -->
+    <!-- THE SIDE BAR                             -->
+    <!-- ========================================= -->
+    <?php $msbPage = basename($_SERVER['PHP_SELF']); ?>
+    <div class="msb-sidebar" id="msbSidebar" aria-hidden="true">
+        <div class="msb-sidebar-backdrop" data-sidebar-close></div>
+        <aside class="msb-sidebar-panel" role="dialog" aria-modal="true" aria-label="Main menu">
+            <div class="msb-sidebar-head">
+                <a class="navbar-brand" href="<?php echo SITE_URL; ?>/">
+                    <?php if (site_logo_url() !== ''): ?>
+                    <img src="<?php echo htmlspecialchars(site_logo_url()); ?>" alt="<?php echo htmlspecialchars(SITE_NAME); ?> logo" style="height:30px;width:auto;max-width:130px;object-fit:contain;">
+                    <?php else: ?>
+                    <i class="fas fa-graduation-cap"></i>
+                    <?php endif; ?>
+                    <?php echo SITE_NAME; ?>
+                </a>
+                <button type="button" class="msb-sidebar-close" data-sidebar-close aria-label="Close the menu"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="msb-sidebar-body">
+                <a class="msb-side-link<?php echo $msbPage === 'index.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/"><i class="fas fa-house"></i> Home</a>
+
+                <div class="msb-sidebar-label">Your school</div>
+                <a class="msb-side-link<?php echo $msbPage === 'dashboard.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/dashboard.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a class="msb-side-link<?php echo $msbPage === 'cbt.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/cbt.php"><i class="fas fa-clipboard-check"></i> Take a CBT Exam</a>
+                <a class="msb-side-link<?php echo $msbPage === 'study.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/study.php"><i class="fas fa-layer-group"></i> Past Questions Library</a>
+                <a class="msb-side-link<?php echo $msbPage === 'quizzes.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/quizzes.php"><i class="fas fa-brain"></i> Practice Quizzes</a>
+                <a class="msb-side-link<?php echo $msbPage === 'materials.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/materials.php"><i class="fas fa-book-open"></i> Study Materials</a>
+                <a class="msb-side-link<?php echo $msbPage === 'tutorials.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/tutorials.php"><i class="fas fa-play-circle"></i> Video Tutorials</a>
+
+                <div class="msb-sidebar-label">Examinations</div>
+                <a class="msb-side-link<?php echo $msbPage === 'jamb.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/jamb.php"><i class="fas fa-school"></i> JAMB</a>
+                <a class="msb-side-link<?php echo $msbPage === 'waec.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/waec.php"><i class="fas fa-school"></i> WAEC</a>
+                <a class="msb-side-link<?php echo $msbPage === 'neco.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/neco.php"><i class="fas fa-school"></i> NECO</a>
+                <a class="msb-side-link<?php echo $msbPage === 'tools.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/tools.php"><i class="fas fa-calculator"></i> Student Tools</a>
+
+                <div class="msb-sidebar-label">Community</div>
+                <a class="msb-side-link<?php echo $msbPage === 'discussions.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/discussions.php"><i class="fas fa-comments"></i> Community Forum</a>
+                <a class="msb-side-link<?php echo $msbPage === 'battle_hub.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/battle_hub.php"><i class="fas fa-khanda"></i> Battle Hub</a>
+                <a class="msb-side-link<?php echo $msbPage === 'battle_arena.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/battle_arena.php"><i class="fas fa-gamepad"></i> Battle Arena</a>
+                <a class="msb-side-link<?php echo $msbPage === 'users.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/users.php"><i class="fas fa-users"></i> Find Friends</a>
+                <a class="msb-side-link<?php echo $msbPage === 'blog.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/blog.php"><i class="fas fa-newspaper"></i> Blog</a>
+                <a class="msb-side-link<?php echo $msbPage === 'leaderboard.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/leaderboard.php"><i class="fas fa-trophy"></i> Leaderboard</a>
+
+                <div class="msb-sidebar-label">My account</div>
+                <a class="msb-side-link<?php echo $msbPage === 'profile.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user"></i> My Profile</a>
+                <a class="msb-side-link<?php echo $msbPage === 'my_quizzes.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a>
+                <a class="msb-side-link<?php echo $msbPage === 'messages.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots"></i> Messages</a>
+                <a class="msb-side-link<?php echo $msbPage === 'notifications.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/notifications.php"><i class="fas fa-bell"></i> Notifications</a>
+                <a class="msb-side-link<?php echo $msbPage === 'timetable.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/timetable.php"><i class="fas fa-calendar-alt"></i> My Timetable</a>
+                <a class="msb-side-link<?php echo $msbPage === 'settings.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/settings.php"><i class="fas fa-cog"></i> Settings</a>
+
+                <div class="msb-sidebar-label">About</div>
+                <a class="msb-side-link<?php echo $msbPage === 'about.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/about.php"><i class="fas fa-info-circle"></i> About Us</a>
+                <a class="msb-side-link<?php echo $msbPage === 'faq.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/faq.php"><i class="fas fa-question-circle"></i> FAQ</a>
+                <a class="msb-side-link<?php echo $msbPage === 'contact.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/contact.php"><i class="fas fa-headset"></i> Contact Support</a>
+
+                <div class="msb-sidebar-foot"><?php echo SITE_NAME; ?> &middot; Built for Nigerian students</div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+    (function () {
+        var sidebar = document.getElementById('msbSidebar');
+        var toggle = document.getElementById('msbSidebarToggle');
+        if (!sidebar || !toggle) return;
+
+        function open() {
+            sidebar.classList.add('open');
+            sidebar.setAttribute('aria-hidden', 'false');
+            toggle.setAttribute('aria-expanded', 'true');
+            document.body.classList.add('msb-sidebar-open');
+        }
+        function close() {
+            sidebar.classList.remove('open');
+            sidebar.setAttribute('aria-hidden', 'true');
+            toggle.setAttribute('aria-expanded', 'false');
+            document.body.classList.remove('msb-sidebar-open');
+        }
+
+        toggle.addEventListener('click', function () {
+            if (sidebar.classList.contains('open')) close(); else open();
+        });
+        sidebar.querySelectorAll('[data-sidebar-close]').forEach(function (el) {
+            el.addEventListener('click', close);
+        });
+        sidebar.querySelectorAll('.msb-side-link').forEach(function (el) {
+            el.addEventListener('click', close);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && sidebar.classList.contains('open')) close();
+        });
+    })();
+    </script>
     <?php endif; ?>
 
     <!-- Notification Modal -->

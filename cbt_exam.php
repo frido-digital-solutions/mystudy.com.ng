@@ -685,6 +685,20 @@ body { background-color: #f8fafc; }
     var state = {subject: '', index: 0};
     var byId = {};
 
+    // Where the student is in each subject. When they leave a subject and
+    // come back to it, they land on the question they were on, or on the
+    // next one they have not answered yet.
+    var POS_KEY = 'msb_cbt_pos_' + SESSION;
+    var positions = {};
+    try {
+        var stored = window.localStorage.getItem(POS_KEY);
+        if (stored) positions = JSON.parse(stored) || {};
+    } catch (e) { positions = {}; }
+    function rememberPosition(slug, index) {
+        positions[slug] = index;
+        try { window.localStorage.setItem(POS_KEY, JSON.stringify(positions)); } catch (e) {}
+    }
+
     Object.keys(QUESTIONS).forEach(function (slug) {
         QUESTIONS[slug].items.forEach(function (item) {
             item.subject = slug;
@@ -797,8 +811,10 @@ body { background-color: #f8fafc; }
                     + (slug === state.subject && i === state.index ? ' current' : '');
                 dot.textContent = item.number;
                 dot.addEventListener('click', function () {
+                    rememberPosition(state.subject, state.index);
                     state.subject = slug;
                     state.index = i;
+                    rememberPosition(slug, i);
                     paintTabs();
                     render();
                     document.getElementById('navSheet').classList.remove('on');
@@ -837,21 +853,44 @@ body { background-color: #f8fafc; }
         });
     }
 
+    /**
+     * The question to show when a subject is opened: the one the student left
+     * it on, or the next one they have not answered yet.
+     */
+    function resumeIndex(slug) {
+        var list = QUESTIONS[slug].items;
+        var start = Math.max(0, Math.min(positions[slug] || 0, list.length - 1));
+        if (!list[start] || list[start].answer === '') return start;
+        for (var i = start; i < list.length; i++) {
+            if (list[i].answer === '') return i;
+        }
+        for (var j = 0; j < start; j++) {
+            if (list[j].answer === '') return j;
+        }
+        return start;
+    }
+
+    /** Move to a subject, keeping the place the student left every subject in. */
+    function goToSubject(slug) {
+        rememberPosition(state.subject, state.index);
+        state.subject = slug;
+        state.index = resumeIndex(slug);
+        paintTabs();
+        render();
+    }
+
     document.querySelectorAll('.subject-tab-btn').forEach(function (tab) {
         tab.addEventListener('click', function () {
-            state.subject = tab.getAttribute('data-subject');
-            state.index = 0;
-            paintTabs();
-            render();
+            goToSubject(tab.getAttribute('data-subject'));
         });
     });
 
     document.getElementById('prevBtn').addEventListener('click', function () {
-        if (state.index > 0) { state.index--; render(); }
+        if (state.index > 0) { state.index--; rememberPosition(state.subject, state.index); render(); }
     });
     document.getElementById('nextBtn').addEventListener('click', function () {
         var list = QUESTIONS[state.subject].items;
-        if (state.index < list.length - 1) { state.index++; render(); }
+        if (state.index < list.length - 1) { state.index++; rememberPosition(state.subject, state.index); render(); }
     });
 
     // ---- how many questions are still unanswered
@@ -1039,6 +1078,7 @@ body { background-color: #f8fafc; }
     });
 
     state.subject = subjectOrder[0];
+    state.index = resumeIndex(state.subject);
     paintTabs();
     render();
     tick();

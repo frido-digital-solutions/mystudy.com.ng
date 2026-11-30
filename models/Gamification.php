@@ -60,6 +60,9 @@ class Gamification {
         'challenge_top3'   => ['🥇', 'Challenge Top 3', '#fbbf24'],
         'challenge_winner' => ['🏅', 'Challenge Winner', '#f59e0b'],
         'level_5'          => ['⭐', 'Level 5 Scholar', '#6366f1'],
+        'first_cbt'        => ['📝', 'First CBT Exam', '#10b981'],
+        'ten_cbt_exams'    => ['🧠', '10 CBT Exams Done', '#6366f1'],
+        'cbt_perfect'      => ['🎯', 'Perfect CBT Paper', '#f59e0b'],
         'level_10'         => ['🔱', 'Level 10 Scholar', '#8b5cf6'],
         'early_bird'       => ['🐣', 'Early Bird', '#10b981'],
     ];

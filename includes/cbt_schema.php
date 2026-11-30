@@ -69,6 +69,19 @@ function msb_ensure_cbt_tables(PDO $pdo): void
         // The column is already there.
     }
 
+    // The points the sitting earned, so the result and the dashboard can
+    // show what the student got for it.
+    try {
+        $pdo->exec("ALTER TABLE cbt_sessions ADD COLUMN xp_awarded INT NOT NULL DEFAULT 0 AFTER scores_json");
+    } catch (Throwable $e) {
+        // The column is already there.
+    }
+    try {
+        $pdo->exec("ALTER TABLE cbt_sessions ADD COLUMN xp_breakdown LONGTEXT NULL AFTER xp_awarded");
+    } catch (Throwable $e) {
+        // The column is already there.
+    }
+
     // The results of the exams a student has sat.
     //
     // A result is kept twice when the exam was taken for a course: once for

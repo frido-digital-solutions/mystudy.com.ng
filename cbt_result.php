@@ -76,6 +76,14 @@ foreach ($subjectScores as $subject) {
     if ($weakest === null   || (float)$subject['score'] < (float)$weakest['score'])   $weakest = $subject;
 }
 
+// The points the exam earned, and why.
+$xpEarned = (int)($session['xp_awarded'] ?? 0);
+$xpBreakdown = json_decode((string)($session['xp_breakdown'] ?? ''), true) ?: [];
+$xpNote = '';
+if (!empty($xpBreakdown['label'])) {
+    $xpNote = htmlspecialchars((string)$xpBreakdown['label']) . ' bonus';
+}
+
 // The course the whole exam was taken for, if it was taken for one.
 $courseKey  = trim((string)($session['course_key'] ?? ''));
 $courseName = trim((string)($session['course_name'] ?? ''));
@@ -313,6 +321,10 @@ body { background-color: #f8fafc; }
 .analytics-toggle .analytics-caret { margin-left: auto; transition: transform 0.25s ease; }
 .analytics-toggle[aria-expanded="true"] .analytics-caret { transform: rotate(180deg); }
 .analytics-body { position: relative; z-index: 1; margin-top: 0.9rem; }
+/* The site styles force every .collapse open on a wide screen, so this one
+   is closed until the student opens it. */
+#perfAnalytics.collapse:not(.show) { display: none !important; }
+#perfAnalytics.collapse.show { display: block !important; }
 .analytics-body .analytics-highlight { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .analytics-body .analytics-card { background: rgba(255,255,255,0.94); }
 .analytics-body .analytics-value { color: #0f172a; }
@@ -376,7 +388,22 @@ body { background-color: #f8fafc; }
 /* WHAT TO STUDY NEXT                       */
 /* ========================================= */
 .recommend-block { margin-top: 1.5rem; }
-.recommend-block-title { font-size: 1.05rem; font-weight: 800; color: #334155; margin-bottom: 0.85rem; }
+.recommend-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.recommend-head-icon {
+    width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 1.25rem;
+}
+.recommend-block-title { font-size: 1.15rem; font-weight: 900; color: #0f172a; margin: 0; letter-spacing: -0.3px; }
+.recommend-block-sub { font-size: 0.9rem; color: #64748b; margin: 0.15rem 0 0; line-height: 1.5; }
+.recommend-group { margin-top: 1.25rem; }
+.recommend-group-label {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #64748b; margin-bottom: 0.6rem;
+}
+.recommend-group-label i { color: #10b981; }
 .recommend-grid { display: flex; flex-direction: column; gap: 0.6rem; }
 .recommend-card {
     display: flex; align-items: center; gap: 0.9rem;
@@ -385,6 +412,19 @@ body { background-color: #f8fafc; }
     text-decoration: none; color: inherit; transition: all 0.2s ease;
 }
 .recommend-card:hover { background: #f0fdf4; border-color: #10b981; transform: translateX(4px); color: inherit; text-decoration: none; }
+.recommend-card.video { padding: 0.6rem 0.9rem; }
+.recommend-video-thumb {
+    width: 88px; height: 54px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+    background: #e2e8f0; display: block;
+}
+.recommend-video-play {
+    position: relative; width: 88px; height: 54px; border-radius: 10px; flex-shrink: 0; overflow: hidden; background: #e2e8f0;
+}
+.recommend-video-play img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recommend-video-play span {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(15,23,42,0.35); color: #fff; font-size: 1.25rem;
+}
 .recommend-card-icon {
     width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; font-size: 1.05rem;
@@ -490,6 +530,17 @@ body { background-color: #f8fafc; }
                         <span>Taken for <strong><?php echo htmlspecialchars($courseName); ?></strong></span>
                         <span class="rhc-sep">|</span>
                         <span class="rhc-mark">Total mark: <?php echo htmlspecialchars((string)(int)$totalScore); ?>/<?php echo $maxScore; ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($xpEarned > 0): ?>
+                    <div class="result-hero-course" style="background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.4);">
+                        <i class="fas fa-star" style="color:#fbbf24"></i>
+                        <span>You earned <strong><?php echo number_format($xpEarned); ?> XP</strong> for this exam</span>
+                        <?php if ($xpNote !== ''): ?>
+                            <span class="rhc-sep">|</span>
+                            <span><?php echo $xpNote; ?></span>
+                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
 
@@ -624,47 +675,95 @@ body { background-color: #f8fafc; }
 
                     <?php // what to study next for this subject ?>
                     <div class="recommend-block">
-                        <h4 class="recommend-block-title"><i class="fas fa-lightbulb me-2 text-warning"></i>What to study next &mdash; <?php echo htmlspecialchars($row['name']); ?></h4>
-                        <div class="recommend-grid">
-                            <a href="<?php echo htmlspecialchars($row['pastUrl']); ?>" class="recommend-card">
-                                <div class="recommend-card-icon past"><i class="fas fa-book-open"></i></div>
-                                <div class="recommend-card-body">
-                                    <div class="recommend-card-title"><?php echo htmlspecialchars($row['name']); ?> past questions</div>
-                                    <div class="recommend-card-meta">Practise the real questions the school gave</div>
-                                </div>
-                                <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
-                            </a>
-
-                            <?php foreach ($row['materials'] as $mat): ?>
-                                <a href="<?php echo SITE_URL; ?>/material.php?id=<?php echo (int)$mat['id']; ?>" class="recommend-card">
-                                    <div class="recommend-card-icon material"><i class="fas fa-file-pdf"></i></div>
-                                    <div class="recommend-card-body">
-                                        <div class="recommend-card-title"><?php echo htmlspecialchars($mat['title']); ?></div>
-                                        <div class="recommend-card-meta">
-                                            <?php if (!empty($mat['category_name'])): ?>
-                                                <span><i class="fas fa-folder me-1"></i><?php echo htmlspecialchars($mat['category_name']); ?></span>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                    <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
-                                </a>
-                            <?php endforeach; ?>
-
-                            <?php foreach ($row['tutorials'] as $tut): ?>
-                                <a href="<?php echo SITE_URL; ?>/tutorial.php?id=<?php echo (int)$tut['id']; ?>" class="recommend-card">
-                                    <div class="recommend-card-icon tutorial"><i class="fas fa-play"></i></div>
-                                    <div class="recommend-card-body">
-                                        <div class="recommend-card-title"><?php echo htmlspecialchars($tut['title']); ?></div>
-                                        <div class="recommend-card-meta">
-                                            <?php if (!empty($tut['level'])): ?>
-                                                <span><i class="fas fa-signal me-1"></i><?php echo htmlspecialchars($tut['level']); ?></span>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                    <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
-                                </a>
-                            <?php endforeach; ?>
+                        <div class="recommend-head">
+                            <div class="recommend-head-icon"><i class="fas fa-lightbulb"></i></div>
+                            <div>
+                                <h4 class="recommend-block-title">Recommended for you</h4>
+                                <p class="recommend-block-sub">
+                                    Below is what we recommend you study to improve in
+                                    <strong><?php echo htmlspecialchars($row['name']); ?></strong>.
+                                </p>
+                            </div>
                         </div>
+
+                        <div class="recommend-group">
+                            <div class="recommend-group-label"><i class="fas fa-book-open"></i> Past questions and answers</div>
+                            <div class="recommend-grid">
+                                <a href="<?php echo htmlspecialchars($row['pastUrl']); ?>" class="recommend-card">
+                                    <div class="recommend-card-icon past"><i class="fas fa-file-alt"></i></div>
+                                    <div class="recommend-card-body">
+                                        <div class="recommend-card-title"><?php echo htmlspecialchars($row['name']); ?> past questions</div>
+                                        <div class="recommend-card-meta">Practise the real questions the school gave, with the answers</div>
+                                    </div>
+                                    <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                                </a>
+                                <a href="<?php echo SITE_URL; ?>/study.php?exam=<?php echo urlencode($session['exam']); ?>" class="recommend-card">
+                                    <div class="recommend-card-icon past"><i class="fas fa-layer-group"></i></div>
+                                    <div class="recommend-card-body">
+                                        <div class="recommend-card-title">All <?php echo htmlspecialchars($session['exam']); ?> past questions</div>
+                                        <div class="recommend-card-meta">Every subject in one place, year by year</div>
+                                    </div>
+                                    <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                                </a>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($row['materials'])): ?>
+                        <div class="recommend-group">
+                            <div class="recommend-group-label"><i class="fas fa-file-pdf"></i> Study materials</div>
+                            <div class="recommend-grid">
+                                <?php foreach ($row['materials'] as $mat): ?>
+                                    <a href="<?php echo SITE_URL; ?>/material.php?id=<?php echo (int)$mat['id']; ?>" class="recommend-card">
+                                        <div class="recommend-card-icon material"><i class="fas fa-file-pdf"></i></div>
+                                        <div class="recommend-card-body">
+                                            <div class="recommend-card-title"><?php echo htmlspecialchars($mat['title']); ?></div>
+                                            <div class="recommend-card-meta">
+                                                <?php if (!empty($mat['category_name'])): ?>
+                                                    <span><i class="fas fa-folder me-1"></i><?php echo htmlspecialchars($mat['category_name']); ?></span>
+                                                <?php endif; ?>
+                                                <span><i class="fas fa-download me-1"></i>Material</span>
+                                            </div>
+                                        </div>
+                                        <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($row['tutorials'])): ?>
+                        <div class="recommend-group">
+                            <div class="recommend-group-label"><i class="fas fa-play-circle"></i> Video lessons</div>
+                            <div class="recommend-grid">
+                                <?php foreach ($row['tutorials'] as $tut):
+                                    $thumb = trim((string)($tut['thumbnail_url'] ?? ''));
+                                    if ($thumb === '') {
+                                        $yt = trim((string)($tut['youtube_id'] ?? ''));
+                                        $thumb = $yt !== '' ? 'https://img.youtube.com/vi/' . rawurlencode($yt) . '/hqdefault.jpg' : '';
+                                    }
+                                ?>
+                                    <a href="<?php echo SITE_URL; ?>/tutorial.php?id=<?php echo (int)$tut['id']; ?>" class="recommend-card video">
+                                        <div class="recommend-video-play">
+                                            <?php if ($thumb !== ''): ?>
+                                                <img src="<?php echo htmlspecialchars($thumb); ?>" alt="<?php echo htmlspecialchars($tut['title']); ?>" loading="lazy">
+                                            <?php endif; ?>
+                                            <span><i class="fas fa-play"></i></span>
+                                        </div>
+                                        <div class="recommend-card-body">
+                                            <div class="recommend-card-title"><?php echo htmlspecialchars($tut['title']); ?></div>
+                                            <div class="recommend-card-meta">
+                                                <span><i class="fas fa-circle-play me-1"></i>Video lesson</span>
+                                                <?php if (!empty($tut['level'])): ?>
+                                                    <span><i class="fas fa-signal me-1"></i><?php echo htmlspecialchars($tut['level']); ?></span>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                        <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     </div>
 
                     <?php if ($i < count($corrections) - 1): ?>
@@ -720,10 +819,20 @@ body { background-color: #f8fafc; }
         panels.forEach(function (panel) {
             panel.classList.toggle('active', panel.id === id);
         });
-        if (scroll && bar) {
-            var top = bar.getBoundingClientRect().top + window.pageYOffset - stickyTop() - 8;
-            window.scrollTo({top: top, behavior: 'smooth'});
-        }
+        if (scroll) scrollToPanel(id);
+    }
+
+    /**
+     * Take the student to the first correction of a subject: the heading of
+     * the subject, with its question 1 right under it.
+     */
+    function scrollToPanel(id) {
+        var panel = document.getElementById(id);
+        if (!panel) return;
+        var target = panel.querySelector('.result-section-title') || panel.querySelector('.result-item');
+        if (!target) return;
+        var top = target.getBoundingClientRect().top + window.pageYOffset - stickyTop() - 12;
+        window.scrollTo({top: Math.max(0, top), behavior: 'smooth'});
     }
 
     // The tab bar sits under the site navigation, so it has to know how tall
@@ -741,7 +850,7 @@ body { background-color: #f8fafc; }
 
     tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
-            show(tab.getAttribute('data-panel'), false);
+            show(tab.getAttribute('data-panel'), true);
         });
     });
 

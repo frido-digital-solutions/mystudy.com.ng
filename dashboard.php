@@ -68,13 +68,28 @@ $motivationalMsg = $gamification->getMotivationalMessage($userId);
 require_once __DIR__ . '/includes/cbt.php';
 $cbtCourseResults = [];
 $cbtSubjectResults = [];
+$cbtStats = ['exams' => 0, 'average' => 0.0, 'best' => 0.0, 'questions' => 0, 'correct' => 0, 'xp' => 0, 'byExam' => [], 'subjects' => []];
+$openCbtSession = null;
 try {
     $cbt = new Cbt($pdo);
     $cbtCourseResults = $cbt->resultsForUser($userId, 'course', 10);
     $cbtSubjectResults = $cbt->resultsForUser($userId, 'subject', 12);
+    $cbtStats = $cbt->dashboardStats($userId);
+    $openCbtSession = $cbt->openSession($userId);
 } catch (Throwable $e) {
     $cbtCourseResults = [];
     $cbtSubjectResults = [];
+}
+
+// The examinations the site speaks about, in the order a student meets them.
+$cbtExamTypes = [
+    ['key' => 'JAMB', 'name' => 'JAMB', 'icon' => 'fa-school',   'blurb' => 'Four subjects, marked out of 400'],
+    ['key' => 'WAEC', 'name' => 'WAEC', 'icon' => 'fa-school',   'blurb' => 'Subject by subject, with the answers'],
+    ['key' => 'NECO', 'name' => 'NECO', 'icon' => 'fa-school',   'blurb' => 'Internal and external papers'],
+];
+$examStatByKey = [];
+foreach ($cbtStats['byExam'] as $row) {
+    $examStatByKey[(string)$row['exam']] = $row;
 }
 
 // --- Pending Reward Claims ---
@@ -100,6 +115,74 @@ include 'includes/header.php';
 ?>
 
 <!-- Styles loaded from design-system.css -->
+
+<style>
+/* ========================================= */
+/* WHAT TO DO NEXT                           */
+/* ========================================= */
+.msb-next-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+.msb-next-card{
+    display:flex;align-items:center;gap:.9rem;padding:1rem 1.1rem;border-radius:18px;
+    background:#fff;border:2px solid #e2e8f0;text-decoration:none;color:inherit;
+    box-shadow:0 4px 14px rgba(15,23,42,.04);transition:all .25s ease;
+}
+.msb-next-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(15,23,42,.10);border-color:#10b981;color:inherit;text-decoration:none}
+.msb-next-card.is-live{background:linear-gradient(135deg,#10b981 0%,#059669 100%);border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(16,185,129,.28)}
+.msb-next-card.is-live:hover{border-color:transparent}
+.msb-next-icon{
+    width:46px;height:46px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    background:#f1f5f9;color:#64748b;font-size:1.15rem;
+}
+.msb-next-card.is-live .msb-next-icon{background:rgba(255,255,255,.2);color:#fff}
+.msb-next-icon.blue{background:#eff6ff;color:#3b82f6}
+.msb-next-icon.amber{background:#fffbeb;color:#f59e0b}
+.msb-next-body{display:flex;flex-direction:column;min-width:0;flex:1}
+.msb-next-body strong{font-weight:800;font-size:.98rem;color:#0f172a;line-height:1.3}
+.msb-next-card.is-live .msb-next-body strong{color:#fff}
+.msb-next-body small{font-size:.8rem;color:#64748b;line-height:1.4;margin-top:.15rem}
+.msb-next-card.is-live .msb-next-body small{color:rgba(255,255,255,.85)}
+.msb-next-go{color:#cbd5e1;font-size:1rem;flex-shrink:0}
+.msb-next-card.is-live .msb-next-go{color:rgba(255,255,255,.9)}
+@media(max-width:991px){.msb-next-grid{grid-template-columns:1fr}}
+
+/* ========================================= */
+/* THE EXAM TILES                            */
+/* ========================================= */
+.msb-exam-tile{
+    display:block;padding:1.1rem 1.15rem;border-radius:18px;text-decoration:none;color:inherit;
+    background:#fff;border:2px solid #e2e8f0;transition:all .25s ease;height:100%;
+}
+.msb-exam-tile:hover{border-color:#10b981;transform:translateY(-3px);box-shadow:0 12px 26px rgba(15,23,42,.08);color:inherit;text-decoration:none}
+.msb-exam-tile-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.85rem}
+.msb-exam-name{font-weight:900;font-size:1.15rem;color:#0f172a;letter-spacing:-.3px}
+.msb-exam-count{font-size:.72rem;font-weight:800;color:#059669;background:#ecfdf5;border-radius:50px;padding:.2rem .6rem;white-space:nowrap}
+.msb-exam-nums{display:flex;gap:1.25rem;margin-bottom:.6rem}
+.msb-exam-nums b{display:block;font-size:1.35rem;font-weight:900;color:#10b981;line-height:1.1}
+.msb-exam-nums small{font-size:.68rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+.msb-exam-blurb{font-size:.78rem;color:#64748b}
+.msb-exam-tile.is-empty .msb-exam-nums b{color:#cbd5e1}
+
+/* ========================================= */
+/* THE PERFORMANCE BARS                      */
+/* ========================================= */
+.msb-perf-row{margin-bottom:.85rem}
+.msb-perf-row:last-child{margin-bottom:0}
+.msb-perf-head{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;margin-bottom:.3rem}
+.msb-perf-name{font-weight:700;font-size:.88rem;color:#334155}
+.msb-perf-score{font-weight:800;font-size:.85rem;color:#0f172a}
+.msb-perf-bar{height:8px;border-radius:999px;background:#f1f5f9;overflow:hidden}
+.msb-perf-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#059669)}
+.msb-perf-bar i.low{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.msb-perf-bar i.bad{background:linear-gradient(90deg,#f87171,#ef4444)}
+.msb-kpi{
+    text-align:center;padding:1rem .75rem;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;
+}
+.msb-kpi b{display:block;font-size:1.6rem;font-weight:900;color:#0f172a;line-height:1.1}
+.msb-kpi small{font-size:.7rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+.msb-kpi.green b{color:#059669}
+.msb-kpi.blue b{color:#3b82f6}
+.msb-kpi.amber b{color:#d97706}
+</style>
 
 <div class="dashboard-container">
     <div class="container">
@@ -171,6 +254,177 @@ include 'includes/header.php';
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- WHAT TO DO NEXT                          -->
+        <!-- ========================================= -->
+        <div class="msb-next-grid">
+            <?php if ($openCbtSession): ?>
+                <a class="msb-next-card is-live" href="<?php echo SITE_URL; ?>/cbt_exam.php?session=<?php echo (int)$openCbtSession['id']; ?>">
+                    <span class="msb-next-icon"><i class="fas fa-play"></i></span>
+                    <span class="msb-next-body">
+                        <strong>Continue your <?php echo htmlspecialchars($openCbtSession['exam']); ?> exam</strong>
+                        <small>
+                            <?php
+                            $left = (int)$openCbtSession['time_left'];
+                            echo htmlspecialchars(floor($left / 60) . ' min left');
+                            ?>
+                            &middot; <?php echo number_format((int)$openCbtSession['total_questions']); ?> questions waiting
+                        </small>
+                    </span>
+                    <span class="msb-next-go"><i class="fas fa-arrow-right"></i></span>
+                </a>
+            <?php else: ?>
+                <a class="msb-next-card is-live" href="<?php echo SITE_URL; ?>/cbt.php">
+                    <span class="msb-next-icon"><i class="fas fa-clipboard-check"></i></span>
+                    <span class="msb-next-body">
+                        <strong>Take a full CBT exam</strong>
+                        <small>Real past questions, timed and marked like the real thing</small>
+                    </span>
+                    <span class="msb-next-go"><i class="fas fa-arrow-right"></i></span>
+                </a>
+            <?php endif; ?>
+
+            <a class="msb-next-card" href="<?php echo SITE_URL; ?>/study.php">
+                <span class="msb-next-icon blue"><i class="fas fa-layer-group"></i></span>
+                <span class="msb-next-body">
+                    <strong>Past questions library</strong>
+                    <small>Every JAMB, WAEC and NECO paper with its answers</small>
+                </span>
+                <span class="msb-next-go"><i class="fas fa-arrow-right"></i></span>
+            </a>
+
+            <a class="msb-next-card" href="<?php echo SITE_URL; ?>/quizzes.php">
+                <span class="msb-next-icon amber"><i class="fas fa-brain"></i></span>
+                <span class="msb-next-body">
+                    <strong>Practice quizzes</strong>
+                    <small>Quick practice on any subject, earn points as you go</small>
+                </span>
+                <span class="msb-next-go"><i class="fas fa-arrow-right"></i></span>
+            </a>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- YOUR CBT EXAMS                            -->
+        <!-- ========================================= -->
+        <div class="dash-card mb-4" style="height: auto;">
+            <div class="section-header">
+                <h4 class="section-title"><i class="fas fa-clipboard-check me-2" style="color:#10b981;"></i>Your CBT Exams</h4>
+                <a href="<?php echo SITE_URL; ?>/cbt.php" class="btn btn-sm btn-success fw-bold"><i class="fas fa-plus me-1"></i>Take an exam</a>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <?php foreach ($cbtExamTypes as $type):
+                    $stat = $examStatByKey[$type['key']] ?? null;
+                ?>
+                    <div class="col-md-4">
+                        <a class="msb-exam-tile<?php echo $stat ? '' : ' is-empty'; ?>" href="<?php echo SITE_URL; ?>/<?php echo $type['key'] === 'JAMB' ? 'cbt.php' : 'cbt_setup.php?exam=' . urlencode($type['key']); ?>">
+                            <div class="msb-exam-tile-top">
+                                <span class="msb-exam-name"><?php echo htmlspecialchars($type['name']); ?></span>
+                                <span class="msb-exam-count"><?php echo $stat ? (int)$stat['exams'] . ' sat' : 'Not started'; ?></span>
+                            </div>
+                            <div class="msb-exam-nums">
+                                <div>
+                                    <b><?php echo $stat ? htmlspecialchars((string)$stat['average']) : '—'; ?></b>
+                                    <small>Average</small>
+                                </div>
+                                <div>
+                                    <b><?php echo $stat ? htmlspecialchars((string)$stat['best']) : '—'; ?></b>
+                                    <small>Best</small>
+                                </div>
+                            </div>
+                            <div class="msb-exam-blurb"><?php echo htmlspecialchars($type['blurb']); ?></div>
+                        </a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-6 col-lg-3">
+                    <div class="msb-kpi green">
+                        <b><?php echo (int)$cbtStats['exams']; ?></b>
+                        <small>Exams sat</small>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="msb-kpi">
+                        <b><?php echo htmlspecialchars((string)$cbtStats['average']); ?>%</b>
+                        <small>Average score</small>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="msb-kpi blue">
+                        <b><?php echo number_format((int)$cbtStats['questions']); ?></b>
+                        <small>Questions done</small>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="msb-kpi amber">
+                        <b><?php echo number_format((int)$cbtStats['xp']); ?></b>
+                        <small>Points from exams</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- YOUR PERFORMANCE                          -->
+        <!-- ========================================= -->
+        <div class="dash-card mb-4" style="height: auto;">
+            <div class="section-header">
+                <h4 class="section-title"><i class="fas fa-chart-line me-2" style="color:#10b981;"></i>Your Performance</h4>
+                <a href="<?php echo SITE_URL; ?>/my_quizzes.php" class="btn btn-sm btn-link text-decoration-none">Practice quizzes</a>
+            </div>
+
+            <?php if (!empty($cbtStats['subjects'])):
+                $perfSubjects = $cbtStats['subjects'];
+                $perfStrong  = $perfSubjects[0];
+                $perfWeak    = $perfSubjects[count($perfSubjects) - 1];
+            ?>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="msb-kpi green mb-3">
+                            <b><?php echo htmlspecialchars((string)$perfStrong['average']); ?>%</b>
+                            <small>Strongest &middot; <?php echo htmlspecialchars($perfStrong['subject_name']); ?></small>
+                        </div>
+                        <div class="msb-kpi mb-3">
+                            <b><?php echo htmlspecialchars((string)$perfWeak['average']); ?>%</b>
+                            <small>Needs work &middot; <?php echo htmlspecialchars($perfWeak['subject_name']); ?></small>
+                        </div>
+                        <div class="msb-kpi blue">
+                            <b><?php echo number_format((int)$cbtStats['correct']); ?></b>
+                            <small>Answers right</small>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="p-3" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;">
+                            <?php foreach ($perfSubjects as $subject):
+                                $score = (float)$subject['average'];
+                                $barClass = $score >= 60 ? '' : ($score >= 40 ? ' low' : ' bad');
+                            ?>
+                                <div class="msb-perf-row">
+                                    <div class="msb-perf-head">
+                                        <span class="msb-perf-name">
+                                            <?php echo htmlspecialchars($subject['subject_name']); ?>
+                                            <small style="color:#94a3b8;font-weight:600;">(<?php echo (int)$subject['attempts']; ?> paper<?php echo (int)$subject['attempts'] === 1 ? '' : 's'; ?>)</small>
+                                        </span>
+                                        <span class="msb-perf-score"><?php echo htmlspecialchars((string)$subject['average']); ?>%</span>
+                                    </div>
+                                    <div class="msb-perf-bar"><i class="<?php echo trim($barClass); ?>" style="width: <?php echo max(2, min(100, $score)); ?>%;"></i></div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="text-center py-4">
+                    <i class="fas fa-chart-line mb-3" style="font-size:2rem;color:#cbd5e1;"></i>
+                    <h6 class="fw-bold text-muted">Your performance will appear here</h6>
+                    <p class="text-muted mb-3" style="font-size:.9rem;">Sit your first CBT exam and this panel shows your average, your strongest subject and the one to work on next.</p>
+                    <a href="<?php echo SITE_URL; ?>/cbt.php" class="btn btn-success fw-bold"><i class="fas fa-clipboard-check me-2"></i>Take a CBT exam</a>
+                </div>
+            <?php endif; ?>
         </div>
 
         <!-- Pending Reward Claims Alerts -->

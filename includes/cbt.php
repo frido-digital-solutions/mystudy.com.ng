@@ -419,6 +419,9 @@ class Cbt
         if ($session['status'] !== 'submitted') {
             $stmt = $this->pdo->prepare("UPDATE cbt_sessions SET status = 'submitted', submitted_at = NOW(), scores_json = ? WHERE id = ?");
             $stmt->execute([json_encode($scores), $sessionId]);
+
+            // The points for this sitting are only ever given once.
+            $this->awardXP($sessionId, $session, $scores);
         }
 
         // The result is filed away: once for the course the exam was taken
@@ -480,6 +483,173 @@ class Cbt
                 (int)$subject['blank'], (int)$subject['questions'],
             ]);
         }
+    }
+
+    /**
+     * Give the student the points for the exam they just sat.
+     *
+     * Every answer they got right is worth one point. On top of that, the
+     * better the paper the more they get:
+     *
+     *   - 50% or more: 25 points on an exam of more than one subject,
+     *     10 points on an exam of a single subject;
+     *   - 80% or more: 40 points;
+     *   - a perfect paper: 50 points.
+     *
+     * @return array{base:int, bonus:int, total:int, label:string}
+     */
+    private function awardXP(int $sessionId, array $session, array $scores): array
+    {
+        $percent  = ((float)$scores['max_score'] > 0)
+            ? ((float)$scores['total_score'] / (float)$scores['max_score'] * 100)
+            : 0.0;
+        $subjects = count((array)($scores['subjects'] ?? []));
+        $base     = (int)$scores['total_correct'];
+
+        $bonus = 0;
+        $label = '';
+        if ($percent >= 100) {
+            $bonus = 50;
+            $label = 'Perfect paper';
+        } elseif ($percent >= 80) {
+            $bonus = 40;
+            $label = '80% or more';
+        } elseif ($percent >= 50) {
+            $bonus = ($subjects > 1) ? 25 : 10;
+            $label = '50% or more';
+        }
+
+        $total = $base + $bonus;
+
+        try {
+            require_once __DIR__ . '/../models/Gamification.php';
+            $gamification = new Gamification($this->pdo);
+            if ($total > 0) $gamification->addXP((int)$session['user_id'], $total);
+
+            // Badges for the exams the student has sat.
+            $count = (int)$this->pdo->query("SELECT COUNT(*) FROM cbt_sessions WHERE user_id = " . (int)$session['user_id'])->fetchColumn();
+            if ($count <= 1) $gamification->awardBadge((int)$session['user_id'], 'first_cbt');
+            if ($count >= 10) $gamification->awardBadge((int)$session['user_id'], 'ten_cbt_exams');
+            if ($percent >= 100) $gamification->awardBadge((int)$session['user_id'], 'cbt_perfect');
+        } catch (Throwable $e) {
+            error_log('CBT points failed: ' . $e->getMessage());
+        }
+
+        $breakdown = [
+            'base'      => $base,
+            'bonus'     => $bonus,
+            'total'     => $total,
+            'label'     => $label,
+            'percent'   => round($percent, 1),
+            'subjects'  => $subjects,
+        ];
+        $stmt = $this->pdo->prepare("UPDATE cbt_sessions SET xp_awarded = ?, xp_breakdown = ? WHERE id = ?");
+        $stmt->execute([$total, json_encode($breakdown), $sessionId]);
+
+        return $breakdown;
+    }
+
+    /**
+     * Everything the dashboard needs to know about the exams the student
+     * has sat: how many, how well they did, which subjects they are strong
+     * in, and how they did in each examination.
+     *
+     * @return array<string, mixed>
+     */
+    public function dashboardStats(int $userId): array
+    {
+        $stats = [
+            'exams'    => 0,
+            'average'  => 0.0,
+            'best'     => 0.0,
+            'questions'=> 0,
+            'correct'  => 0,
+            'xp'       => 0,
+            'byExam'   => [],
+            'subjects' => [],
+        ];
+
+        // The exams themselves.
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(DISTINCT session_id) AS exams,
+                   AVG(score) AS average,
+                   MAX(score) AS best,
+                   SUM(question_count) AS questions,
+                   SUM(correct_count) AS correct
+              FROM cbt_results
+             WHERE user_id = ? AND subject_slug IS NOT NULL
+        ");
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch() ?: [];
+        $stats['exams']     = (int)($row['exams'] ?? 0);
+        $stats['average']   = round((float)($row['average'] ?? 0), 1);
+        $stats['best']      = round((float)($row['best'] ?? 0), 1);
+        $stats['questions'] = (int)($row['questions'] ?? 0);
+        $stats['correct']   = (int)($row['correct'] ?? 0);
+
+        // The points the exams have earned.
+        $xp = $this->pdo->prepare("SELECT COALESCE(SUM(xp_awarded), 0) FROM cbt_sessions WHERE user_id = ?");
+        $xp->execute([$userId]);
+        $stats['xp'] = (int)$xp->fetchColumn();
+
+        // How the student did in each examination: JAMB, WAEC, NECO.
+        $stmt = $this->pdo->prepare("
+            SELECT exam,
+                   COUNT(DISTINCT session_id) AS exams,
+                   AVG(score) AS average,
+                   MAX(score) AS best,
+                   MAX(created_at) AS last_at
+              FROM cbt_results
+             WHERE user_id = ? AND subject_slug IS NOT NULL
+             GROUP BY exam
+             ORDER BY last_at DESC
+        ");
+        $stmt->execute([$userId]);
+        foreach ($stmt->fetchAll() as $row) {
+            $row['exams']   = (int)$row['exams'];
+            $row['average'] = round((float)$row['average'], 1);
+            $row['best']    = round((float)$row['best'], 1);
+            $stats['byExam'][] = $row;
+        }
+
+        // Every subject the student has sat, strongest first.
+        $stmt = $this->pdo->prepare("
+            SELECT subject_slug, MAX(subject_name) AS subject_name,
+                   COUNT(DISTINCT session_id) AS attempts,
+                   AVG(score) AS average, MAX(score) AS best
+              FROM cbt_results
+             WHERE user_id = ? AND subject_slug IS NOT NULL
+             GROUP BY subject_slug
+             ORDER BY average DESC, subject_name ASC
+        ");
+        $stmt->execute([$userId]);
+        foreach ($stmt->fetchAll() as $row) {
+            $row['attempts'] = (int)$row['attempts'];
+            $row['average']  = round((float)$row['average'], 1);
+            $row['best']     = round((float)$row['best'], 1);
+            $stats['subjects'][] = $row;
+        }
+
+        return $stats;
+    }
+
+    /**
+     * The exam the student left open, so the dashboard can send them back
+     * into it instead of starting again.
+     */
+    public function openSession(int $userId): ?array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT id, exam, title, started_at, total_minutes, total_questions
+              FROM cbt_sessions
+             WHERE user_id = ? AND status = 'started'
+             ORDER BY started_at DESC LIMIT 1
+        ");
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch();
+        if (!$row) return null;
+        $row['time_left'] = $this->timeLeft($row);
+        return $row;
     }
 
     /**
