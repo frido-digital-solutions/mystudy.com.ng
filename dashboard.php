@@ -131,8 +131,8 @@ include 'includes/header.php';
 .msb-next-card.is-live:hover{border-color:transparent}
 /* The other two actions have a colour of their own, so the three cards are
    told apart at a glance. */
-.msb-next-card.is-blue{background:#eff6ff;border-color:#dbeafe;box-shadow:0 8px 20px rgba(59,130,246,.12)}
-.msb-next-card.is-blue:hover{border-color:#3b82f6;box-shadow:0 12px 26px rgba(59,130,246,.20)}
+.msb-next-card.is-blue{background:#e4efff;border-color:#bfdbfe;box-shadow:0 8px 20px rgba(59,130,246,.14)}
+.msb-next-card.is-blue:hover{border-color:#3b82f6;box-shadow:0 12px 26px rgba(59,130,246,.22)}
 .msb-next-card.is-amber{background:#fff7ed;border-color:#fed7aa;box-shadow:0 8px 20px rgba(249,115,22,.12)}
 .msb-next-card.is-amber:hover{border-color:#f59e0b;box-shadow:0 12px 26px rgba(249,115,22,.20)}
 .msb-next-icon{

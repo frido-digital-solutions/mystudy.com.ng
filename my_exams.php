@@ -127,12 +127,21 @@ body.mx{background:#fff}
 .mx-card-title i{color:#10b981;margin-right:.45rem}
 .mx-card-body{padding:1.35rem}
 
-/* The two subjects always in a row, the points centred under them */
-.mx-report-row{display:flex;gap:2rem;flex-wrap:wrap}
-.mx-report-item{flex:1 1 240px;min-width:220px}
+/* The report of an examination, in one colour */
+.mx-card.report{
+    background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
+    border:1px solid #a7f3d0;box-shadow:none;border-radius:18px;
+}
+.mx-card.report .mx-stats{background:rgba(255,255,255,.5)}
+.mx-card.report .mx-stat{background:transparent}
+.mx-card.report .mx-report-points{border-top-color:rgba(255,255,255,.55)}
+/* The two subjects always in a row, whatever the length of their names */
+.mx-report-row{display:flex;flex-wrap:nowrap;gap:2.5rem;align-items:flex-start}
+.mx-report-item{flex:0 1 auto;min-width:0;max-width:calc(50% - 1.25rem)}
 .mx-report-label{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.mx-report-value{font-weight:800;color:#0f172a;margin-top:.2rem;display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}
-.mx-report-value span{color:#059669;font-weight:900}
+.mx-report-value{font-weight:800;color:#0f172a;margin-top:.2rem;display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.mx-report-value .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mx-report-value .pc{color:#059669;font-weight:900;flex:none}
 .mx-report-points{text-align:center;margin-top:1rem;padding-top:.9rem;border-top:1px solid #f1f5f9}
 .mx-report-points strong{display:block;font-size:1.05rem;color:#0f172a;margin-top:.15rem}
 
@@ -207,6 +216,9 @@ body.mx{background:#fff}
     .mx-types{grid-template-columns:1fr}
     .mx-row{padding:.9rem 1rem}
     .mx-row-score{min-width:70px}
+    .mx-report-row{gap:1rem}
+    .mx-report-item{max-width:calc(50% - .5rem)}
+    .mx-report-value{font-size:.9rem}
 }
 </style>
 <?php
@@ -287,7 +299,7 @@ include __DIR__ . '/includes/header.php';
         <?php else: ?>
 
             <!-- The report, in one card -->
-            <div class="mx-card flat mb-3">
+            <div class="mx-card report mb-3">
                 <div class="mx-stats">
                     <div class="mx-stat"><b><?php echo (int)$report['exams']; ?></b><span>Exams taken</span></div>
                     <div class="mx-stat green"><b><?php echo htmlspecialchars((string)$report['best']); ?>%</b><span>Highest score</span></div>
@@ -298,10 +310,10 @@ include __DIR__ . '/includes/header.php';
                     <div class="mx-report-row">
                         <?php if (!empty($report['strongest'])): ?>
                             <div class="mx-report-item">
-                                <div class="mx-report-label" style="color:#059669;"><i class="fas fa-arrow-trend-up"></i> Best subject</div>
+                                <div class="mx-report-label" style="color:#047857;"><i class="fas fa-arrow-trend-up"></i> Best subject</div>
                                 <div class="mx-report-value">
-                                    <?php echo htmlspecialchars($report['strongest']['subject_name']); ?>
-                                    <span><?php echo htmlspecialchars((string)$report['strongest']['average']); ?>%</span>
+                                    <span class="nm"><?php echo htmlspecialchars($report['strongest']['subject_name']); ?></span>
+                                    <span class="pc"><?php echo htmlspecialchars((string)$report['strongest']['average']); ?>%</span>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -309,8 +321,8 @@ include __DIR__ . '/includes/header.php';
                             <div class="mx-report-item">
                                 <div class="mx-report-label" style="color:#c2410c;"><i class="fas fa-arrow-trend-down"></i> Work on next</div>
                                 <div class="mx-report-value">
-                                    <?php echo htmlspecialchars($report['weakest']['subject_name']); ?>
-                                    <span><?php echo htmlspecialchars((string)$report['weakest']['average']); ?>%</span>
+                                    <span class="nm"><?php echo htmlspecialchars($report['weakest']['subject_name']); ?></span>
+                                    <span class="pc" style="color:#c2410c;"><?php echo htmlspecialchars((string)$report['weakest']['average']); ?>%</span>
                                 </div>
                             </div>
                         <?php endif; ?>
