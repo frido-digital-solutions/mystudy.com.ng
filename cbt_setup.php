@@ -17,11 +17,7 @@ $examKey = strtoupper(trim((string)($_GET['exam'] ?? $_POST['exam'] ?? 'JAMB')))
 if (!in_array($examKey, ['JAMB', 'WAEC', 'NECO'], true)) $examKey = 'JAMB';
 
 $courseKey = trim((string)($_GET['course'] ?? ''));
-$course    = null;
-$courses   = Cbt::courses($pdo);
-foreach ($courses as $one) {
-    if ($one['key'] === $courseKey) { $course = $one; break; }
-}
+$course    = $courseKey !== '' ? Cbt::course($pdo, $courseKey) : null;
 
 $page_title = 'Set up your ' . $examKey . ' CBT exam | MyStudy Base';
 $page_description = 'Choose your subjects, the year, the number of questions and the time, then start a timed ' . $examKey . ' CBT exam made from real past questions.';
@@ -30,10 +26,19 @@ $cbt      = new Cbt($pdo);
 $subjects = $cbt->subjects($examKey);
 $years    = $cbt->years($examKey);
 
+$subjectNames = [];
+foreach ($subjects as $subject) {
+    $subjectNames[$subject['subject_slug']] = Cbt::displayName(
+        $examKey,
+        $subject['subject_slug'],
+        (string)$subject['subject_name']
+    );
+}
+
 // The subjects the course already chose.
 $chosen = [];
 if ($course) {
-    foreach ($course['subjects'] as $subject) $chosen[] = $subject['slug'];
+    foreach ($course['required'] as $subject) $chosen[] = $subject['slug'];
 }
 foreach ((array)($_GET['subjects'] ?? []) as $slug) {
     $slug = trim((string)$slug);
@@ -51,13 +56,10 @@ foreach ($years as $row) {
 }
 if ($defaultYear === 0 && $years) $defaultYear = (int)$years[0]['year'];
 
-$year        = (int)($_GET['year'] ?? $defaultYear);
-$perSubject  = (int)($_GET['count'] ?? 0);          // 0 = the standard
-$minutes     = (int)($_GET['minutes'] ?? 20);
-$standard    = $perSubject <= 0;
-
-$subjectNames = [];
-foreach ($subjects as $subject) $subjectNames[$subject['subject_slug']] = $subject['subject_name'];
+$year       = (int)($_GET['year'] ?? $defaultYear);
+$perSubject = (int)($_GET['count'] ?? 0);          // 0 = the standard
+$minutes    = (int)($_GET['minutes'] ?? 20);
+$standard   = $perSubject <= 0;
 
 // The plan of the sitting as it stands.
 $planSubjects = [];
@@ -77,58 +79,6 @@ foreach ($subjects as $subject) {
     $subjectYears[$subject['subject_slug']] = $yearsForSubject;
 }
 
-// ---------------------------------------------------------------- start
-$started  = false;
-$error    = '';
-$sessionId = 0;
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'start') {
-    if (!function_exists('is_logged_in') || !is_logged_in()) {
-        $error = 'Please sign in to take the exam.';
-    } else {
-        $postedSubjects = array_slice((array)($_POST['subjects'] ?? []), 0, Cbt::MAX_SUBJECTS);
-        $postedYear    = (int)($_POST['year'] ?? $year);
-        $postedCount   = (int)($_POST['count'] ?? 0);
-        $postedMinutes = max(15, min(120, (int)($_POST['minutes'] ?? 20)));
-        $postedStandard = $postedCount <= 0;
-
-        $planSubjects = [];
-        foreach ($postedSubjects as $slug) {
-            $slug = trim((string)$slug);
-            if (isset($subjectNames[$slug])) $planSubjects[] = ['slug' => $slug, 'name' => $subjectNames[$slug]];
-        }
-
-        if (!$planSubjects) {
-            $error = 'Choose at least one subject.';
-        } else {
-            $plan = $cbt->plan($examKey, $postedYear, $planSubjects, $postedCount > 0 ? $postedCount : 40, $postedMinutes, $postedStandard);
-            if ($plan['total_questions'] <= 0) {
-                $error = 'There are no questions for that choice yet. Pick another year or another subject.';
-            } else {
-                $title = $examKey . ' CBT Exam - ' . date('Y-m-d');
-                try {
-                    $sessionId = $cbt->createSession(
-                        (int)$_SESSION['user_id'],
-                        $examKey,
-                        $title,
-                        count($planSubjects) > 1 ? 'multi' : 'single',
-                        $postedYear,
-                        $plan,
-                        $postedCount > 0 ? $postedCount : 40,
-                        $postedMinutes
-                    );
-                    $started = true;
-                    header('Location: ' . SITE_URL . '/cbt_exam.php?session=' . $sessionId);
-                    exit;
-                } catch (Throwable $e) {
-                    error_log('CBT start failed: ' . $e->getMessage());
-                    $error = 'The exam could not be started. Please try again.';
-                }
-            }
-        }
-    }
-}
-
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/cbt_theme.php';
 ?>
@@ -141,94 +91,95 @@ body { background-color: #f8fafc; }
     background: #fff;
     border-radius: 20px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.03);
-    padding: 2rem 2.25rem;
-    margin-bottom: 1.75rem;
+    padding: 1.5rem 1.6rem;
+    margin-bottom: 1.25rem;
 }
-.setup-step h2 { margin: 0 0 .35rem; font-size: 1.35rem; font-weight: 900; color: #0f172a; letter-spacing: -.5px; }
-.setup-step > p { margin: 0 0 1.5rem; color: #64748b; font-size: .95rem; line-height: 1.6; }
+.setup-step h2 { margin: 0 0 .3rem; font-size: 1.15rem; font-weight: 900; color: #0f172a; letter-spacing: -.4px; }
+.setup-step > p { margin: 0 0 1rem; color: #64748b; font-size: .86rem; line-height: 1.55; }
 
-/* The subject cards, exactly as on the quiz builder */
+/* The compact subject cards */
 .subject-card { position: relative; }
 .subject-card .cbt-avail {
-    display: block; margin-top: .5rem; font-size: .72rem; font-weight: 700;
-    color: #94a3b8; text-transform: uppercase; letter-spacing: .5px;
+    display: block; margin-top: .35rem; font-size: .66rem; font-weight: 700;
+    color: #94a3b8; text-transform: uppercase; letter-spacing: .4px;
 }
 .subject-card.selected .cbt-avail { color: #059669; }
 .subject-card .cbt-empty-year { color: #f59e0b; }
 .subject-card.selected .cbt-empty-year { color: #b45309; }
 
-/* The pills for the year, the question count and the time */
-.pill-choice { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-.pill-choice .btn-check + .btn {
-    border: 2px solid #e2e8f0;
-    background: #fff;
-    color: #475569;
-    border-radius: 16px;
-    padding: 1rem 1.6rem;
-    font-weight: 700;
-    font-size: 1rem;
-    transition: all .3s ease;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
-    text-align: center;
+/* The three settings sit side by side on a wide screen */
+.setup-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
 }
-.pill-choice .btn-check:checked + .btn {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    border-color: transparent;
-    color: #fff;
-    box-shadow: 0 10px 20px rgba(16,185,129,0.3);
-    transform: translateY(-3px);
+.setup-options .cbt-option-label {
+    display: block;
+    font-size: .7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #94a3b8;
+    margin-bottom: .45rem;
 }
-.pill-choice .btn:hover { border-color: #cbd5e1; background: #f8fafc; }
-.pill-choice .btn-check:checked + .btn:hover { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
-.pill-choice small { display: block; font-weight: 600; font-size: .72rem; opacity: .85; margin-top: .15rem; }
 
 /* The card that shows what the exam will be */
 .exam-summary {
     background: #fff;
     border-radius: 20px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    padding: 1.75rem;
+    padding: 1.5rem;
     position: sticky;
     top: 1rem;
 }
-.exam-summary h3 { font-size: 1.2rem; font-weight: 900; color: #0f172a; margin: 0 0 .25rem; }
-.exam-summary > p { font-size: .88rem; color: #64748b; margin: 0 0 1.25rem; }
+.exam-summary h3 { font-size: 1.15rem; font-weight: 900; color: #0f172a; margin: 0 0 .25rem; }
+.exam-summary > p { font-size: .85rem; color: #64748b; margin: 0 0 1rem; }
 .sum-row {
     display: flex; justify-content: space-between; gap: 1rem; align-items: center;
-    padding: .7rem 0; border-bottom: 1px solid #f1f5f9; font-size: .92rem; color: #475569;
+    padding: .65rem 0; border-bottom: 1px solid #f1f5f9; font-size: .89rem; color: #475569;
 }
 .sum-row:last-of-type { border-bottom: 0; }
 .sum-row b { color: #0f172a; font-weight: 800; text-align: right; }
-.sum-row.warn b { color: #b45309; }
 .sum-total {
     display: flex; justify-content: space-between; align-items: center;
     background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px;
-    padding: .85rem 1.1rem; margin: 1.25rem 0 1rem;
+    padding: .8rem 1.05rem; margin: 1rem 0 .75rem;
 }
-.sum-total span { font-size: .74rem; font-weight: 800; color: #059669; text-transform: uppercase; letter-spacing: .5px; }
-.sum-total b { font-size: 1.35rem; font-weight: 900; color: #065f46; }
-.sum-hint { margin: .85rem 0 0; font-size: .78rem; color: #94a3b8; line-height: 1.5; text-align: center; }
+.sum-total span { font-size: .72rem; font-weight: 800; color: #059669; text-transform: uppercase; letter-spacing: .5px; }
+.sum-total b { font-size: 1.25rem; font-weight: 900; color: #065f46; }
+.sum-hint { margin: .6rem 0 0; font-size: .76rem; color: #94a3b8; line-height: 1.5; text-align: center; }
 .setup-error {
     background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
-    border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-weight: 600;
+    border-radius: 14px; padding: .9rem 1.15rem; margin-bottom: 1.25rem; font-weight: 600;
 }
 .course-note {
-    background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 18px;
-    padding: 1.25rem 1.5rem; margin-bottom: 1.75rem;
+    background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 16px;
+    padding: 1rem 1.25rem; margin-bottom: 1.25rem;
 }
 .course-note b { color: #065f46; }
-.course-note p { margin: .35rem 0 0; font-size: .9rem; color: #047857; }
+.course-note p { margin: .3rem 0 0; font-size: .87rem; color: #047857; }
 
 @media (max-width: 991px) {
     .exam-summary { position: static; }
-    .setup-step { padding: 1.5rem 1.25rem; }
+    .setup-step { padding: 1.25rem 1.1rem; }
+    .setup-options { grid-template-columns: 1fr; gap: .85rem; }
 }
 @media (max-width: 640px) {
-    .pill-choice .btn-check + .btn { padding: .8rem 1.1rem; font-size: .92rem; }
+    .setup-hero { padding: 2rem 0 1.5rem !important; margin-bottom: 1.25rem !important; }
+    .setup-hero h1 { font-size: 1.7rem; }
+    .setup-hero .lead { font-size: .9rem; }
+    .setup-hero .multi-title-badge { margin-bottom: .9rem; padding: .35rem .9rem; font-size: .7rem; }
+    .setup-step { padding: 1rem .9rem; margin-bottom: 1rem; }
+    .setup-step h2 { font-size: 1.05rem; }
+    .setup-step > p { font-size: .8rem; margin-bottom: .8rem; }
+    .step-header { width: 30px; height: 30px; line-height: 30px; font-size: .9rem; margin-right: 8px; }
+    .subject-card.compact .subject-name { font-size: .7rem; }
+    .subject-card.compact .cbt-avail { font-size: .58rem; }
+    .exam-summary { padding: 1.1rem; }
 }
 </style>
 
-<div class="multi-hero">
+<div class="multi-hero setup-hero" style="padding: 3.5rem 0 2.5rem; margin-bottom: 1.75rem;">
     <div class="container position-relative z-1">
         <div class="multi-title-badge">
             <i class="fas fa-magic me-2"></i> Custom Generator
@@ -242,16 +193,12 @@ body { background-color: #f8fafc; }
 </div>
 
 <div class="container pb-5">
-    <?php if ($error): ?>
-        <div class="setup-error"><i class="fas fa-exclamation-triangle me-2"></i><?php echo htmlspecialchars($error); ?></div>
-    <?php endif; ?>
-
     <?php if ($course): ?>
         <div class="course-note">
             <b><i class="fas fa-graduation-cap me-2"></i><?php echo htmlspecialchars($course['name']); ?></b>
             <p>
-                The subjects of this course are already ticked:
-                <?php echo htmlspecialchars(implode(', ', array_column($course['subjects'], 'name'))); ?>.
+                The fixed subjects of this course are already ticked:
+                <?php echo htmlspecialchars(implode(', ', array_column($course['required'], 'name'))); ?>.
                 You can still change any of them.
             </p>
         </div>
@@ -269,19 +216,19 @@ body { background-color: #f8fafc; }
                 Each card shows how many questions that subject holds for the year you choose.
             </p>
 
-            <div class="row g-3" id="subjectGrid">
+            <div class="row g-2" id="subjectGrid">
                 <?php foreach ($subjects as $subject):
                     $slug = $subject['subject_slug'];
                     $available = (int)($subjectYears[$slug][$year] ?? 0);
                     $on = in_array($slug, $chosen, true);
                 ?>
-                    <div class="col-6 col-md-4 col-lg-3">
+                    <div class="col-4 col-md-4 col-lg-3">
                         <label class="w-100 h-100 m-0">
                             <input type="checkbox" name="subjects[]" value="<?php echo htmlspecialchars($slug); ?>" class="subject-checkbox d-none" <?php echo $on ? 'checked' : ''; ?>>
-                            <div class="subject-card" data-slug="<?php echo htmlspecialchars($slug); ?>">
+                            <div class="subject-card compact" data-slug="<?php echo htmlspecialchars($slug); ?>">
                                 <div class="check-indicator"><i class="fas fa-check"></i></div>
                                 <div class="subject-icon"><i class="fas fa-book text-success"></i></div>
-                                <div class="subject-name" style="font-size: .95rem;"><?php echo htmlspecialchars($subject['subject_name']); ?></div>
+                                <div class="subject-name"><?php echo htmlspecialchars($subjectNames[$slug]); ?></div>
                                 <span class="cbt-avail<?php echo $available === 0 ? ' cbt-empty-year' : ''; ?>">
                                     <?php echo $available > 0 ? number_format($available) . ' questions' : 'nearest year only'; ?>
                                 </span>
@@ -292,69 +239,84 @@ body { background-color: #f8fafc; }
             </div>
         </div>
 
-        <!-- 2. the year -->
+        <!-- 2, 3 and 4. the year, the number of questions and the time -->
         <div class="setup-step">
-            <h2><span class="step-header">2</span> Choose the year</h2>
+            <h2><span class="step-header">2</span> Set the exam</h2>
             <p>
-                The papers of this year are used. If a subject has no paper for the year you chose,
+                The papers of the year you choose are used. If a subject has no paper for that year,
                 the nearest year it does have is used instead, and the summary tells you which one.
             </p>
-            <div class="pill-choice" id="yearChoices">
-                <?php foreach ($years as $row): ?>
-                    <input type="radio" class="btn-check" name="yearChoice" id="year<?php echo (int)$row['year']; ?>"
-                           value="<?php echo (int)$row['year']; ?>" <?php echo (int)$row['year'] === $year ? 'checked' : ''; ?>>
-                    <label class="btn" for="year<?php echo (int)$row['year']; ?>">
-                        <?php echo (int)$row['year']; ?>
-                        <small><?php echo number_format((int)$row['questions']); ?> questions</small>
-                    </label>
-                <?php endforeach; ?>
-            </div>
-            <input type="hidden" name="year" id="yearInput" value="<?php echo (int)$year; ?>">
-        </div>
 
-        <!-- 3. the number of questions -->
-        <div class="setup-step">
-            <h2><span class="step-header">3</span> How many questions?</h2>
-            <p>
-                The <?php echo htmlspecialchars($examKey); ?> standard is 60 questions for Use of English and 40 for
-                every other subject. You can keep that, or choose your own number.
-            </p>
-            <div class="pill-choice" id="countChoices">
-                <input type="radio" class="btn-check" name="countChoice" id="count0" value="0" <?php echo $standard ? 'checked' : ''; ?>>
-                <label class="btn" for="count0">
-                    Default standard
-                    <small>English 60 &middot; others 40</small>
-                </label>
-                <?php foreach (Cbt::COUNT_CHOICES as $count): ?>
-                    <input type="radio" class="btn-check" name="countChoice" id="count<?php echo (int)$count; ?>"
-                           value="<?php echo (int)$count; ?>" <?php echo (!$standard && $perSubject === $count) ? 'checked' : ''; ?>>
-                    <label class="btn" for="count<?php echo (int)$count; ?>">
-                        <?php echo (int)$count; ?> each
-                        <small>every subject</small>
-                    </label>
-                <?php endforeach; ?>
-            </div>
-            <input type="hidden" name="count" id="countInput" value="<?php echo $standard ? 0 : $perSubject; ?>">
-        </div>
+            <div class="setup-options">
+                <div>
+                    <label class="cbt-option-label" for="yearSelect">Year of the past questions</label>
+                    <div class="cbt-select" id="yearSelect">
+                        <input type="hidden" name="year" id="yearInput" value="<?php echo (int)$year; ?>">
+                        <button type="button" class="cbt-select-trigger">
+                            <span class="cbt-select-value"><?php echo (int)$year; ?></span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="cbt-select-menu">
+                            <?php foreach ($years as $row): ?>
+                                <button type="button" class="cbt-select-option<?php echo (int)$row['year'] === $year ? ' selected' : ''; ?>"
+                                        data-value="<?php echo (int)$row['year']; ?>"
+                                        data-label="<?php echo (int)$row['year']; ?> &middot; <?php echo number_format((int)$row['questions']); ?> questions">
+                                    <?php echo (int)$row['year']; ?>
+                                    <small><?php echo number_format((int)$row['questions']); ?> questions</small>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
 
-        <!-- 4. the time -->
-        <div class="setup-step">
-            <h2><span class="step-header">4</span> How much time?</h2>
-            <p>
-                This is the time for each subject. Mathematics, Physics and Chemistry are given ten minutes
-                more, because they are the subjects that need it.
-            </p>
-            <div class="pill-choice" id="timeChoices">
-                <?php foreach (Cbt::TIME_CHOICES as $choice): ?>
-                    <input type="radio" class="btn-check" name="timeChoice" id="time<?php echo (int)$choice; ?>"
-                           value="<?php echo (int)$choice; ?>" <?php echo $minutes === $choice ? 'checked' : ''; ?>>
-                    <label class="btn" for="time<?php echo (int)$choice; ?>">
-                        <?php echo (int)$choice; ?> min
-                        <small>per subject</small>
-                    </label>
-                <?php endforeach; ?>
+                <div>
+                    <label class="cbt-option-label" for="countSelect">How many questions per subject</label>
+                    <div class="cbt-select" id="countSelect">
+                        <input type="hidden" name="count" id="countInput" value="<?php echo $standard ? 0 : $perSubject; ?>">
+                        <button type="button" class="cbt-select-trigger">
+                            <span class="cbt-select-value"><?php echo $standard ? 'JAMB standard' : $perSubject . ' questions each'; ?></span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="cbt-select-menu">
+                            <button type="button" class="cbt-select-option<?php echo $standard ? ' selected' : ''; ?>"
+                                    data-value="0" data-label="JAMB standard">
+                                JAMB standard
+                                <small>English 60 &middot; others 40</small>
+                            </button>
+                            <?php foreach (Cbt::COUNT_CHOICES as $count): ?>
+                                <button type="button" class="cbt-select-option<?php echo (!$standard && $perSubject === $count) ? ' selected' : ''; ?>"
+                                        data-value="<?php echo (int)$count; ?>" data-label="<?php echo (int)$count; ?> questions each subject">
+                                    <?php echo (int)$count; ?> each
+                                    <small>every subject</small>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="cbt-option-label" for="minutesSelect">Time for each subject</label>
+                    <div class="cbt-select" id="minutesSelect">
+                        <input type="hidden" name="minutes" id="minutesInput" value="<?php echo (int)$minutes; ?>">
+                        <button type="button" class="cbt-select-trigger">
+                            <span class="cbt-select-value"><?php echo (int)$minutes; ?> minutes</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="cbt-select-menu">
+                            <?php foreach (Cbt::TIME_CHOICES as $choice): ?>
+                                <button type="button" class="cbt-select-option<?php echo $minutes === $choice ? ' selected' : ''; ?>"
+                                        data-value="<?php echo (int)$choice; ?>" data-label="<?php echo (int)$choice; ?> minutes per subject">
+                                    <?php echo (int)$choice; ?> min
+                                    <small>per subject</small>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <p style="font-size:.74rem;color:#94a3b8;margin:.5rem 0 0;line-height:1.5;">
+                        Mathematics, Physics and Chemistry get ten minutes more.
+                    </p>
+                </div>
             </div>
-            <input type="hidden" name="minutes" id="minutesInput" value="<?php echo (int)$minutes; ?>">
         </div>
 
         <input type="hidden" id="subjectsData" value="<?php echo htmlspecialchars(json_encode($subjectYears)); ?>">
@@ -390,45 +352,46 @@ body { background-color: #f8fafc; }
         <?php endif; ?>
         <p class="sum-hint">The clock starts when the exam opens. You can submit before the time is up.</p>
     </div>
-
-    <form method="post" id="startForm" style="display:none">
-        <input type="hidden" name="action" value="start">
-        <input type="hidden" name="exam" value="<?php echo htmlspecialchars($examKey); ?>">
-        <input type="hidden" name="year" id="startYear" value="<?php echo (int)$year; ?>">
-        <input type="hidden" name="count" id="startCount" value="<?php echo $standard ? 0 : $perSubject; ?>">
-        <input type="hidden" name="minutes" id="startMinutes" value="<?php echo (int)$minutes; ?>">
-        <div id="startSubjects"></div>
-    </form>
 </div>
 
 <!-- the last check before the clock starts -->
-<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.25);">
-      <div class="modal-header border-0 p-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff;">
-        <h5 class="modal-title fw-bold" id="confirmModalLabel" style="font-size: 1.25rem;">
-          <i class="fas fa-clipboard-check me-2"></i>Your exam is ready
-        </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4">
-        <div id="confirmBody"></div>
-        <div class="sum-total mt-3" style="margin-bottom: 0;">
-          <span>Total time</span>
-            <b id="confirmTime">0 min</b>
+<div class="cbt-modal" id="confirmModal" aria-hidden="true">
+    <div class="cbt-modal-backdrop" data-close></div>
+    <div class="cbt-modal-panel" role="dialog" aria-modal="true" aria-labelledby="confirmModalLabel" style="max-width:520px;">
+        <div class="cbt-modal-head">
+            <div class="cbt-modal-icon"><i class="fas fa-clipboard-check"></i></div>
+            <div>
+                <h2 id="confirmModalLabel">Your exam is ready</h2>
+                <p>Check it before you start.</p>
+            </div>
+            <button type="button" class="cbt-modal-close" data-close aria-label="Close"><i class="fas fa-times"></i></button>
         </div>
-      </div>
-      <div class="modal-footer border-0 p-4 pt-0">
-        <button type="button" class="btn rounded-pill fw-bold px-4" style="border: 2px solid #e2e8f0; color: #475569;" data-bs-dismiss="modal">
-          Go back
-        </button>
-        <button type="submit" class="btn btn-start-quiz" form="startForm" style="padding: .9rem 2.2rem; font-size: 1.05rem;">
-          <i class="fas fa-play me-2"></i> Start Exam
-        </button>
-      </div>
+
+        <div class="cbt-modal-body">
+            <div id="confirmBody"></div>
+            <div class="cbt-sum-total">
+                <span>Total time</span>
+                <b id="confirmTime">0 min</b>
+            </div>
+        </div>
+
+        <div class="cbt-modal-foot">
+            <button type="button" class="cbt-btn-ghost" data-close>Go back</button>
+            <button type="submit" class="btn btn-start-quiz" form="startForm" style="flex:1;">
+                <i class="fas fa-play me-2"></i> Start Exam
+            </button>
+        </div>
     </div>
-  </div>
 </div>
+
+<form method="post" action="<?php echo SITE_URL; ?>/cbt_start.php" id="startForm" style="display:none;">
+    <input type="hidden" name="exam" value="<?php echo htmlspecialchars($examKey); ?>">
+    <?php if ($course): ?><input type="hidden" name="course" value="<?php echo htmlspecialchars($course['key']); ?>"><?php endif; ?>
+    <input type="hidden" name="year" id="startYear" value="<?php echo (int)$year; ?>">
+    <input type="hidden" name="count" id="startCount" value="<?php echo $standard ? 0 : $perSubject; ?>">
+    <input type="hidden" name="minutes" id="startMinutes" value="<?php echo (int)$minutes; ?>">
+    <div id="startSubjects"></div>
+</form>
 
 <script>
 (function () {
@@ -462,6 +425,20 @@ body { background-color: #f8fafc; }
             if (bestGap === null || gap < bestGap) { bestGap = gap; best = years[year]; }
         });
         return { count: best || 0, exact: false, year: 0 };
+    }
+
+    /** The nearest year a subject has a paper for. */
+    function nearestYear(slug) {
+        var years = Object.keys(counts[slug] || {});
+        if (!years.length) return '';
+        var wanted = parseInt(yearInput.value, 10);
+        var best = years[0];
+        var bestGap = null;
+        years.forEach(function (year) {
+            var gap = Math.abs(parseInt(year, 10) - wanted);
+            if (bestGap === null || gap < bestGap) { bestGap = gap; best = year; }
+        });
+        return best;
     }
 
     function checked() {
@@ -539,20 +516,6 @@ body { background-color: #f8fafc; }
         document.getElementById('sumSubjectList').innerHTML = listHtml;
     }
 
-    /** The nearest year a subject has a paper for. */
-    function nearestYear(slug) {
-        var years = Object.keys(counts[slug] || {});
-        if (!years.length) return '';
-        var wanted = parseInt(yearInput.value, 10);
-        var best = years[0];
-        var bestGap = null;
-        years.forEach(function (year) {
-            var gap = Math.abs(parseInt(year, 10) - wanted);
-            if (bestGap === null || gap < bestGap) { bestGap = gap; best = year; }
-        });
-        return best;
-    }
-
     // Picking subjects
     grid.addEventListener('change', function (event) {
         var box = event.target;
@@ -565,20 +528,10 @@ body { background-color: #f8fafc; }
         refresh();
     });
 
-    // The pills
-    function bindPills(id, target) {
-        var group = document.getElementById(id);
-        if (!group) return;
-        group.addEventListener('change', function () {
-            var picked = group.querySelector('input:checked');
-            if (!picked) return;
-            target.value = picked.value;
-            refresh();
-        });
-    }
-    bindPills('yearChoices', yearInput);
-    bindPills('countChoices', countInput);
-    bindPills('timeChoices', minutesInput);
+    // The three dropdowns
+    yearInput.addEventListener('change', refresh);
+    countInput.addEventListener('change', refresh);
+    minutesInput.addEventListener('change', refresh);
 
     // The last check
     var confirmBtn = document.getElementById('confirmBtn');
@@ -609,14 +562,26 @@ body { background-color: #f8fafc; }
                 rows += '<div class="sum-row"><span>' + name + '</span><b>' + q + ' questions &middot; ' + m + ' min</b></div>';
             });
             rows += '<div class="sum-row"><span>Examination</span><b>' + EXAM + ' &middot; ' + yearInput.value + '</b></div>';
+            rows += '<div class="sum-row"><span>Total questions</span><b>' + totalQuestions + '</b></div>';
 
             document.getElementById('confirmBody').innerHTML = rows;
             document.getElementById('confirmTime').textContent = totalMinutes + ' min';
 
-            var modal = new bootstrap.Modal(document.getElementById('confirmModal'));
-            modal.show();
+            var modal = document.getElementById('confirmModal');
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
         });
     }
+
+    Array.prototype.forEach.call(document.querySelectorAll('#confirmModal [data-close]'), function (el) {
+        el.addEventListener('click', function () {
+            var modal = document.getElementById('confirmModal');
+            modal.classList.remove('show');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        });
+    });
 
     refresh();
 })();

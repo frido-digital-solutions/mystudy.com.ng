@@ -418,28 +418,156 @@ class Cbt
     }
 
     /**
-     * The courses a student can choose from, with the names of the subjects
-     * as the library writes them.
+     * The name a subject is shown under.
+     *
+     * JAMB calls its English subject "Use of English". WAEC and NECO call it
+     * "English Language", so the change is only for JAMB. The library keeps
+     * the original name in its own pages; this is only the CBT pages.
+     */
+    public static function displayName(string $exam, string $slug, string $name): string
+    {
+        if (strtoupper($exam) === 'JAMB' && $slug === self::ENGLISH_SUBJECT) {
+            return 'Use of English';
+        }
+        return $name;
+    }
+
+    /**
+     * The courses a student can choose from.
+     *
+     * Each course has the subjects that are fixed for it, and the groups of
+     * subjects the student still chooses from. A subject that the library does
+     * not hold for JAMB is taken out of the course, and a course that loses
+     * too much that way is not offered at all - a student is never shown a
+     * subject he cannot sit.
+     *
+     * @return array<int, array{
+     *     key:string, name:string, faculty:string, note:string,
+     *     required:array<int,array{slug:string,name:string}>,
+     *     groups:array<int,array{label:string,note:string,pick:int,choices:array<int,array{slug:string,name:string}>}>
+     * }>
      */
     public static function courses(PDO $pdo): array
     {
         $courses = require __DIR__ . '/../content/cbt_courses.php';
-        $study = new Study($pdo);
+
+        // The subjects the library holds for JAMB, with their names.
+        $known = [];
+        $stmt = $pdo->query("SELECT DISTINCT subject_slug, subject_name FROM study_papers WHERE exam = 'JAMB'");
+        foreach ($stmt->fetchAll() as $row) {
+            $known[(string)$row['subject_slug']] = self::displayName('JAMB', (string)$row['subject_slug'], (string)$row['subject_name']);
+        }
+
         $out = [];
         foreach ($courses as $key => $course) {
-            $subjects = [];
-            foreach ($course['subjects'] as $slug) {
-                $name = $study->subjectName('JAMB', $slug);
-                if ($name) $subjects[] = ['slug' => $slug, 'name' => $name];
+            $required = [];
+            foreach ($course['required'] as $slug) {
+                if (isset($known[$slug])) $required[] = ['slug' => $slug, 'name' => $known[$slug]];
             }
-            if (!$subjects) continue;
+
+            $groups = [];
+            foreach ($course['groups'] as $group) {
+                $choices = [];
+                foreach ($group['choices'] as $slug) {
+                    if (isset($known[$slug])) $choices[] = ['slug' => $slug, 'name' => $known[$slug]];
+                }
+                // A group with too few subjects left cannot be filled.
+                if (count($choices) < (int)($group['pick'] ?? 1)) continue;
+                $groups[] = [
+                    'label'   => (string)($group['label'] ?? 'Choose a subject'),
+                    'note'    => (string)($group['note'] ?? ''),
+                    'pick'    => max(1, (int)($group['pick'] ?? 1)),
+                    'choices' => $choices,
+                ];
+            }
+
+            // The course has to be able to reach four subjects.
+            $possible = count($required);
+            foreach ($groups as $group) $possible += $group['pick'];
+            if ($possible < 2) continue;
+
             $out[] = [
-                'key'      => $key,
-                'name'     => $course['name'],
-                'faculty'  => $course['faculty'],
-                'subjects' => $subjects,
+                'key'      => (string)$key,
+                'name'     => (string)$course['name'],
+                'faculty'  => (string)$course['faculty'],
+                'note'     => (string)($course['note'] ?? ''),
+                'required' => $required,
+                'groups'   => $groups,
             ];
         }
+
         return $out;
+    }
+
+    /**
+     * One course, found by its key.
+     *
+     * @return array|null
+     */
+    public static function course(PDO $pdo, string $key): ?array
+    {
+        foreach (self::courses($pdo) as $course) {
+            if ($course['key'] === $key) return $course;
+        }
+        return null;
+    }
+
+    /**
+     * Check that a set of subjects is a combination the course allows.
+     *
+     * Every fixed subject of the course has to be there, and every group has
+     * to be filled with the number of subjects it asks for, taken from that
+     * group's own list.
+     *
+     * @param array $course the course, as courses() returns it
+     * @param array<int,string> $slugs the subjects the student picked
+     * @return array{ok:bool, reason:string, subjects:array<int,string>}
+     */
+    public static function checkCourseChoice(array $course, array $slugs): array
+    {
+        $slugs = array_values(array_unique(array_map('strval', $slugs)));
+        $result = ['ok' => false, 'reason' => '', 'subjects' => $slugs];
+
+        $required = array_column($course['required'], 'slug');
+        foreach ($required as $slug) {
+            if (!in_array($slug, $slugs, true)) {
+                $result['reason'] = 'This course needs every one of its fixed subjects.';
+                return $result;
+            }
+        }
+
+        $used = [];
+        foreach ($course['groups'] as $group) {
+            $allowed = array_column($group['choices'], 'slug');
+            $taken = 0;
+            foreach ($slugs as $slug) {
+                if (in_array($slug, $allowed, true) && !in_array($slug, $used, true)) {
+                    $used[] = $slug;
+                    $taken++;
+                }
+            }
+            if ($taken !== $group['pick']) {
+                $result['reason'] = 'Choose ' . $group['pick'] . ' subject' . ($group['pick'] === 1 ? '' : 's')
+                    . ' from "' . $group['label'] . '".';
+                return $result;
+            }
+        }
+
+        // Nothing outside the course is allowed in.
+        $allowedAll = array_merge($required, $used);
+        foreach ($slugs as $slug) {
+            if (!in_array($slug, $allowedAll, true)) {
+                $result['reason'] = 'That subject is not part of this course.';
+                return $result;
+            }
+        }
+
+        if (count($slugs) > self::MAX_SUBJECTS) {
+            $result['reason'] = 'You can only sit ' . self::MAX_SUBJECTS . ' subjects in one exam.';
+            return $result;
+        }
+
+        $result['ok'] = true;
+        return $result;
     }
 }

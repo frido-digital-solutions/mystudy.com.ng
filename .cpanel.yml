@@ -71,7 +71,7 @@ deployment:
     # The new CBT exams: the landing page, the setup, the exam itself, the
     # page that saves an answer and the result. They are root pages, so they
     # have to be named here or every link to them is a 404.
-    - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f cbt.php cbt_setup.php cbt_exam.php cbt_result.php cbt_save.php $DEPLOYPATH || true
+    - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f cbt.php cbt_setup.php cbt_exam.php cbt_result.php cbt_save.php cbt_start.php $DEPLOYPATH || true
 
     # The paid-materials flow and the document reader. These are root pages,
     # so like every root page they have to be named here - a /bin/cp of a

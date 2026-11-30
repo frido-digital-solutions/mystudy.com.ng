@@ -571,8 +571,12 @@ body { background-color: #f8fafc; }
     var SESSION = <?php echo $sessionId; ?>;
     var ENDPOINT = '<?php echo SITE_URL; ?>/cbt_save.php';
     var TIME_LEFT = <?php echo (int)$timeLeft; ?>;
-    var QUESTIONS = <?php echo json_encode(array_map(static function ($slug, $list) {
-        return [
+    var QUESTIONS = <?php
+    // The questions of the sitting, keyed by the slug of their subject, so the
+    // tabs can find their own questions.
+    $questionsJson = [];
+    foreach ($subjects as $slug => $list) {
+        $questionsJson[$slug] = [
             'slug'  => $slug,
             'name'  => $list[0]['subject_name'],
             'items' => array_map(static function ($q) {
@@ -586,7 +590,9 @@ body { background-color: #f8fafc; }
                 ];
             }, $list),
         ];
-    }, array_keys($subjects), array_values($subjects)), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    }
+    echo json_encode($questionsJson, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    ?>;
 
     var state = {subject: '', index: 0};
     var byId = {};
