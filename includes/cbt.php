@@ -521,18 +521,67 @@ class Cbt
 
         $total = $base + $bonus;
 
+        $leveledUp = false;
+        $newBadges = [];
+
         try {
             require_once __DIR__ . '/../models/Gamification.php';
             $gamification = new Gamification($this->pdo);
-            if ($total > 0) $gamification->addXP((int)$session['user_id'], $total);
+            if ($total > 0) $leveledUp = $gamification->addXP((int)$session['user_id'], $total);
 
             // Badges for the exams the student has sat.
             $count = (int)$this->pdo->query("SELECT COUNT(*) FROM cbt_sessions WHERE user_id = " . (int)$session['user_id'])->fetchColumn();
-            if ($count <= 1) $gamification->awardBadge((int)$session['user_id'], 'first_cbt');
-            if ($count >= 10) $gamification->awardBadge((int)$session['user_id'], 'ten_cbt_exams');
-            if ($percent >= 100) $gamification->awardBadge((int)$session['user_id'], 'cbt_perfect');
+            if ($count <= 1 && $gamification->awardBadge((int)$session['user_id'], 'first_cbt')) $newBadges[] = 'first_cbt';
+            if ($count >= 10 && $gamification->awardBadge((int)$session['user_id'], 'ten_cbt_exams')) $newBadges[] = 'ten_cbt_exams';
+            if ($percent >= 100 && $gamification->awardBadge((int)$session['user_id'], 'cbt_perfect')) $newBadges[] = 'cbt_perfect';
         } catch (Throwable $e) {
             error_log('CBT points failed: ' . $e->getMessage());
+        }
+
+        // The student is told about the points, the same way a practice quiz
+        // tells them.
+        try {
+            require_once __DIR__ . '/../models/Notification.php';
+            require_once __DIR__ . '/../models/Gamification.php';
+            $notifModel = new Notification($this->pdo);
+            $userId  = (int)$session['user_id'];
+            $examName = (string)$session['exam'];
+            $mark    = (int)$scores['total_score'];
+            $maxMark = (int)$scores['max_score'];
+            $link    = SITE_URL . '/cbt_result.php?session=' . $sessionId;
+
+            $notifModel->create(
+                $userId,
+                'cbt_result',
+                '🎯 ' . $examName . ' Exam Completed!',
+                "You scored {$mark}/{$maxMark} ({$percent}%) on your {$examName} exam." . ($total > 0 ? " (+{$total} XP)" : ''),
+                $link
+            );
+
+            if ($leveledUp) {
+                $notifModel->create(
+                    $userId,
+                    'level_up',
+                    '⭐ Level Up!',
+                    'You reached a new level after your ' . $examName . ' exam. Keep the points coming!',
+                    SITE_URL . '/dashboard.php'
+                );
+            }
+
+            foreach ($newBadges as $badgeName) {
+                $meta = Gamification::BADGES[$badgeName] ?? null;
+                if ($meta) {
+                    $notifModel->create(
+                        $userId,
+                        'badge_earned',
+                        $meta[0] . ' Badge Earned!',
+                        'You earned the "' . $meta[1] . '" badge. Check your profile to see all your achievements.',
+                        SITE_URL . '/dashboard.php'
+                    );
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('CBT notification failed: ' . $e->getMessage());
         }
 
         $breakdown = [
@@ -598,6 +647,7 @@ class Cbt
                    COUNT(DISTINCT session_id) AS exams,
                    AVG(score) AS average,
                    MAX(score) AS best,
+                   MIN(score) AS lowest,
                    MAX(created_at) AS last_at
               FROM cbt_results
              WHERE user_id = ? AND subject_slug IS NOT NULL
@@ -609,6 +659,7 @@ class Cbt
             $row['exams']   = (int)$row['exams'];
             $row['average'] = round((float)$row['average'], 1);
             $row['best']    = round((float)$row['best'], 1);
+            $row['lowest']  = round((float)$row['lowest'], 1);
             $stats['byExam'][] = $row;
         }
 
@@ -676,6 +727,228 @@ class Cbt
         $stmt->bindValue(2, $limit, PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    /**
+     * The whole performance report of one examination for one student:
+     * how many exams they sat, their highest and lowest score, their average,
+     * the subjects they are best and worst at, and the points the exams have
+     * earned them.
+     *
+     * @return array<string, mixed>
+     */
+    public function examTypeReport(int $userId, string $exam): array
+    {
+        $report = [
+            'exams'      => 0,
+            'average'    => 0.0,
+            'best'       => 0.0,
+            'lowest'     => 0.0,
+            'questions'  => 0,
+            'correct'    => 0,
+            'xp'         => 0,
+            'subjects'   => [],
+            'strongest'  => null,
+            'weakest'    => null,
+            'last_at'    => null,
+        ];
+
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(DISTINCT session_id) AS exams,
+                   AVG(score) AS average,
+                   MAX(score) AS best,
+                   MIN(score) AS lowest,
+                   SUM(question_count) AS questions,
+                   SUM(correct_count) AS correct,
+                   MAX(created_at) AS last_at
+              FROM cbt_results
+             WHERE user_id = ? AND exam = ? AND subject_slug IS NOT NULL
+        ");
+        $stmt->execute([$userId, $exam]);
+        $row = $stmt->fetch() ?: [];
+        $report['exams']     = (int)($row['exams'] ?? 0);
+        $report['average']   = round((float)($row['average'] ?? 0), 1);
+        $report['best']      = round((float)($row['best'] ?? 0), 1);
+        $report['lowest']    = round((float)($row['lowest'] ?? 0), 1);
+        $report['questions'] = (int)($row['questions'] ?? 0);
+        $report['correct']   = (int)($row['correct'] ?? 0);
+        $report['last_at']   = $row['last_at'] ?? null;
+
+        // The points the exams of this type have earned.
+        $stmt = $this->pdo->prepare("SELECT COALESCE(SUM(xp_awarded), 0) FROM cbt_sessions WHERE user_id = ? AND exam = ?");
+        $stmt->execute([$userId, $exam]);
+        $report['xp'] = (int)$stmt->fetchColumn();
+
+        // Every subject of this examination the student has sat.
+        $stmt = $this->pdo->prepare("
+            SELECT subject_slug, MAX(subject_name) AS subject_name,
+                   COUNT(DISTINCT session_id) AS attempts,
+                   AVG(score) AS average, MAX(score) AS best, MIN(score) AS lowest,
+                   SUM(question_count) AS questions, SUM(correct_count) AS correct
+              FROM cbt_results
+             WHERE user_id = ? AND exam = ? AND subject_slug IS NOT NULL
+             GROUP BY subject_slug
+             ORDER BY average DESC, subject_name ASC
+        ");
+        $stmt->execute([$userId, $exam]);
+        foreach ($stmt->fetchAll() as $subject) {
+            $subject['attempts']  = (int)$subject['attempts'];
+            $subject['average']   = round((float)$subject['average'], 1);
+            $subject['best']      = round((float)$subject['best'], 1);
+            $subject['lowest']    = round((float)$subject['lowest'], 1);
+            $subject['questions'] = (int)$subject['questions'];
+            $subject['correct']   = (int)$subject['correct'];
+            $report['subjects'][] = $subject;
+        }
+        if (!empty($report['subjects'])) {
+            $report['strongest'] = $report['subjects'][0];
+            $report['weakest']   = $report['subjects'][count($report['subjects']) - 1];
+        }
+
+        return $report;
+    }
+
+    /**
+     * Every sitting of one examination, newest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function examSittings(int $userId, string $exam): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT session_id,
+                   MAX(course_key)  AS course_key,
+                   MAX(course_name) AS course_name,
+                   COUNT(*) AS subjects,
+                   AVG(score) AS average,
+                   SUM(question_count) AS questions,
+                   SUM(correct_count) AS correct,
+                   MAX(created_at) AS taken_at
+              FROM cbt_results
+             WHERE user_id = ? AND exam = ? AND subject_slug IS NOT NULL
+             GROUP BY session_id
+             ORDER BY taken_at DESC, session_id DESC
+        ");
+        $stmt->execute([$userId, $exam]);
+        $sittings = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $row['session_id'] = (int)$row['session_id'];
+            $row['subjects']   = (int)$row['subjects'];
+            $row['average']    = round((float)$row['average'], 1);
+            $row['questions']  = (int)$row['questions'];
+            $row['correct']    = (int)$row['correct'];
+            $sittings[] = $row;
+        }
+        return $sittings;
+    }
+
+    /**
+     * The subject results of one sitting.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function sittingSubjects(int $userId, int $sessionId, string $exam): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM cbt_results
+             WHERE user_id = ? AND session_id = ? AND exam = ? AND subject_slug IS NOT NULL
+             ORDER BY score DESC, subject_name ASC
+        ");
+        $stmt->execute([$userId, $sessionId, $exam]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * The subjects a student may compare themselves with for one examination.
+     *
+     * @return array<int, array{slug:string, name:string, students:int}>
+     */
+    public function examSubjectOptions(string $exam): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT subject_slug, MAX(subject_name) AS subject_name, COUNT(DISTINCT user_id) AS students
+              FROM cbt_results
+             WHERE exam = ? AND subject_slug IS NOT NULL
+             GROUP BY subject_slug
+             ORDER BY subject_name ASC
+        ");
+        $stmt->execute([$exam]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $out[] = [
+                'slug'    => (string)$row['subject_slug'],
+                'name'    => (string)$row['subject_name'],
+                'students'=> (int)$row['students'],
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * The board of one examination.
+     *
+     * Students do not all sit the same subjects, so the board is worked out
+     * from the mark of every subject, which is always out of a hundred. That
+     * way a student who sat three subjects and a student who sat four are
+     * compared on the same scale. When a subject is chosen, only the students
+     * who sat that subject are compared, one against the other.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function examLeaderboard(string $exam, string $subjectSlug = '', int $limit = 100): array
+    {
+        if ($subjectSlug !== '') {
+            $sql = "
+                SELECT r.user_id,
+                       MAX(r.score) AS best,
+                       AVG(r.score) AS average,
+                       COUNT(DISTINCT r.session_id) AS exams,
+                       SUM(r.question_count) AS questions,
+                       MAX(u.name) AS name,
+                       MAX(u.profile_picture) AS picture
+                  FROM cbt_results r
+                  JOIN users u ON u.id = r.user_id
+                 WHERE r.exam = ? AND r.subject_slug = ?
+                 GROUP BY r.user_id
+                 ORDER BY best DESC, average DESC, questions DESC, r.user_id ASC
+                 LIMIT ?
+            ";
+            $params = [$exam, $subjectSlug, $limit];
+        } else {
+            $sql = "
+                SELECT r.user_id,
+                       AVG(r.score) AS average,
+                       MAX(r.score) AS best,
+                       COUNT(DISTINCT r.session_id) AS exams,
+                       SUM(r.question_count) AS questions,
+                       MAX(u.name) AS name,
+                       MAX(u.profile_picture) AS picture
+                  FROM cbt_results r
+                  JOIN users u ON u.id = r.user_id
+                 WHERE r.exam = ? AND r.subject_slug IS NOT NULL
+                 GROUP BY r.user_id
+                 ORDER BY average DESC, best DESC, questions DESC, r.user_id ASC
+                 LIMIT ?
+            ";
+            $params = [$exam, $limit];
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        $rows = [];
+        $rank = 0;
+        foreach ($stmt->fetchAll() as $row) {
+            $rank++;
+            $row['rank']     = $rank;
+            $row['user_id']  = (int)$row['user_id'];
+            $row['average']  = round((float)$row['average'], 1);
+            $row['best']     = round((float)$row['best'], 1);
+            $row['exams']    = (int)$row['exams'];
+            $row['questions']= (int)$row['questions'];
+            $rows[] = $row;
+        }
+        return $rows;
     }
 
     /** The minutes left in a sitting. */

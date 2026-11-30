@@ -182,6 +182,43 @@ include 'includes/header.php';
 .msb-kpi.green b{color:#059669}
 .msb-kpi.blue b{color:#3b82f6}
 .msb-kpi.amber b{color:#d97706}
+
+/* Streak and badges, side by side inside the welcome banner */
+.msb-stat-row{display:flex;align-items:stretch;justify-content:flex-end;gap:.5rem}
+.msb-stat-box{
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 0.5rem 0.9rem; text-align: center; flex: 1;
+}
+.msb-stat-divider{width:1px;background:rgba(255,255,255,0.12);align-self:stretch}
+
+/* The three examination cards inside the welcome banner */
+.msb-banner-exams{
+    position:relative;z-index:1;margin-top:1.4rem;
+    border-top:1px solid rgba(255,255,255,0.1);padding-top:1.1rem;
+}
+.msb-banner-exams-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.7rem}
+.msb-banner-exams-title{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#cbd5e1}
+.msb-banner-exams-all{font-size:.8rem;font-weight:700;color:#fbbf24;text-decoration:none;white-space:nowrap}
+.msb-banner-exams-all:hover{color:#fde68a}
+.msb-banner-exams-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.msb-mini-exam{
+    display:block;position:relative;text-decoration:none;
+    background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);
+    border-radius:14px;padding:.75rem .9rem;transition:all .2s ease;
+}
+.msb-mini-exam:hover{background:rgba(255,255,255,0.14);border-color:rgba(16,185,129,.6);transform:translateY(-2px)}
+.msb-mini-exam.is-empty{opacity:.72}
+.msb-mini-exam-name{font-weight:800;color:#f8fafc;font-size:.9rem;letter-spacing:.04em;margin-bottom:.5rem}
+.msb-mini-exam-nums{display:flex;gap:.6rem}
+.msb-mini-exam-nums div{flex:1;min-width:0}
+.msb-mini-exam-nums b{display:block;font-size:1rem;font-weight:900;color:#10b981;line-height:1.1}
+.msb-mini-exam-nums small{display:block;font-size:.62rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em;margin-top:.1rem}
+.msb-mini-exam-go{position:absolute;top:.65rem;right:.8rem;color:#64748b;font-size:.8rem}
+.msb-mini-exam:hover .msb-mini-exam-go{color:#10b981}
+@media (max-width: 767px) {
+    .msb-banner-exams-grid{grid-template-columns:1fr}
+    .msb-stat-row{justify-content:flex-start}
+}
 </style>
 
 <div class="dashboard-container">
@@ -240,18 +277,53 @@ include 'includes/header.php';
                     </div>
                 </div>
                 
-                <!-- Right: Stats blocks -->
-                <div class="col-md-3 d-flex justify-content-md-end gap-2">
-                    <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0.5rem 0.75rem; text-align: center; flex: 1;">
-                        <div style="font-size: 1rem; color: #f59e0b; margin-bottom: -2px;"><i class="fas fa-fire-alt"></i></div>
-                        <div style="font-size: 1.1rem; font-weight: 800; color: #f8fafc; line-height: 1;"><?php echo $gamStats['streak']; ?></div>
-                        <div style="font-size: 0.65rem; color: #94a3b8; text-transform: uppercase;">Streak</div>
+                <!-- Right: badges and streak in one row -->
+                <div class="col-md-3">
+                    <div class="msb-stat-row">
+                        <div class="msb-stat-box">
+                            <div style="font-size: 1rem; color: #f59e0b; margin-bottom: -2px;"><i class="fas fa-fire-alt"></i></div>
+                            <div style="font-size: 1.1rem; font-weight: 800; color: #f8fafc; line-height: 1;"><?php echo (int)$gamStats['streak']; ?></div>
+                            <div style="font-size: 0.65rem; color: #94a3b8; text-transform: uppercase;">Streak</div>
+                        </div>
+                        <div class="msb-stat-divider"></div>
+                        <div class="msb-stat-box">
+                            <div style="font-size: 1rem; color: #10b981; margin-bottom: -2px;"><i class="fas fa-medal"></i></div>
+                            <div style="font-size: 1.1rem; font-weight: 800; color: #f8fafc; line-height: 1;"><?php echo count($gamStats['badges']); ?></div>
+                            <div style="font-size: 0.65rem; color: #94a3b8; text-transform: uppercase;">Badges</div>
+                        </div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 0.5rem 0.75rem; text-align: center; flex: 1;">
-                        <div style="font-size: 1rem; color: #10b981; margin-bottom: -2px;"><i class="fas fa-medal"></i></div>
-                        <div style="font-size: 1.1rem; font-weight: 800; color: #f8fafc; line-height: 1;"><?php echo count($gamStats['badges']); ?></div>
-                        <div style="font-size: 0.65rem; color: #94a3b8; text-transform: uppercase;">Badges</div>
-                    </div>
+                </div>
+            </div>
+
+            <!-- The examinations of the student, three cards, one for each -->
+            <div class="msb-banner-exams">
+                <div class="msb-banner-exams-head">
+                    <span class="msb-banner-exams-title"><i class="fas fa-clipboard-check me-2"></i>Your CBT Exams</span>
+                    <a href="<?php echo SITE_URL; ?>/my_exams.php" class="msb-banner-exams-all">See all my exams <i class="fas fa-arrow-right ms-1"></i></a>
+                </div>
+                <div class="msb-banner-exams-grid">
+                    <?php foreach ($cbtExamTypes as $type):
+                        $stat = $examStatByKey[$type['key']] ?? null;
+                    ?>
+                        <a class="msb-mini-exam<?php echo $stat ? '' : ' is-empty'; ?>" href="<?php echo SITE_URL; ?>/my_exams.php?exam=<?php echo urlencode($type['key']); ?>">
+                            <div class="msb-mini-exam-name"><?php echo htmlspecialchars($type['name']); ?></div>
+                            <div class="msb-mini-exam-nums">
+                                <div>
+                                    <b><?php echo $stat ? (int)$stat['exams'] : '0'; ?></b>
+                                    <small>Exams sat</small>
+                                </div>
+                                <div>
+                                    <b><?php echo $stat ? htmlspecialchars((string)$stat['best']) : '—'; ?></b>
+                                    <small>Best score</small>
+                                </div>
+                                <div>
+                                    <b><?php echo $stat ? htmlspecialchars((string)($stat['lowest'] ?? 0)) : '—'; ?></b>
+                                    <small>Lowest score</small>
+                                </div>
+                            </div>
+                            <span class="msb-mini-exam-go"><i class="fas fa-arrow-right"></i></span>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
             </div>
         </div>
@@ -311,33 +383,7 @@ include 'includes/header.php';
         <div class="dash-card mb-4" style="height: auto;">
             <div class="section-header">
                 <h4 class="section-title"><i class="fas fa-clipboard-check me-2" style="color:#10b981;"></i>Your CBT Exams</h4>
-                <a href="<?php echo SITE_URL; ?>/cbt.php" class="btn btn-sm btn-success fw-bold"><i class="fas fa-plus me-1"></i>Take an exam</a>
-            </div>
-
-            <div class="row g-3 mb-3">
-                <?php foreach ($cbtExamTypes as $type):
-                    $stat = $examStatByKey[$type['key']] ?? null;
-                ?>
-                    <div class="col-md-4">
-                        <a class="msb-exam-tile<?php echo $stat ? '' : ' is-empty'; ?>" href="<?php echo SITE_URL; ?>/<?php echo $type['key'] === 'JAMB' ? 'cbt.php' : 'cbt_setup.php?exam=' . urlencode($type['key']); ?>">
-                            <div class="msb-exam-tile-top">
-                                <span class="msb-exam-name"><?php echo htmlspecialchars($type['name']); ?></span>
-                                <span class="msb-exam-count"><?php echo $stat ? (int)$stat['exams'] . ' sat' : 'Not started'; ?></span>
-                            </div>
-                            <div class="msb-exam-nums">
-                                <div>
-                                    <b><?php echo $stat ? htmlspecialchars((string)$stat['average']) : '—'; ?></b>
-                                    <small>Average</small>
-                                </div>
-                                <div>
-                                    <b><?php echo $stat ? htmlspecialchars((string)$stat['best']) : '—'; ?></b>
-                                    <small>Best</small>
-                                </div>
-                            </div>
-                            <div class="msb-exam-blurb"><?php echo htmlspecialchars($type['blurb']); ?></div>
-                        </a>
-                    </div>
-                <?php endforeach; ?>
+                <a href="<?php echo SITE_URL; ?>/my_exams.php" class="btn btn-sm btn-success fw-bold"><i class="fas fa-arrow-right me-1"></i>My exams</a>
             </div>
 
             <div class="row g-3">

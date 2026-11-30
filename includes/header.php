@@ -145,6 +145,16 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
         /* ========================================= */
         /* THE TOP BAR                             */
         /* ========================================= */
+        /* The top bar is two slim rows: the name of the site on the first,
+           and the tools of the student on the second, kept to the right. */
+        .msb-topbar{padding:.45rem 0 .35rem}
+        .navbar.msb-topbar > .container{flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0}
+        .msb-topbar-row1{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+        .msb-topbar-row2{display:flex;align-items:center;justify-content:flex-end;gap:.15rem;margin-top:.15rem}
+        .msb-topbar-row1 .navbar-brand{font-size:1.15rem}
+        .msb-topbar-row1 .navbar-brand img{height:28px;max-width:140px}
+        .msb-topbar-tools{display:flex;align-items:center;gap:.15rem}
+        .msb-guest-actions{display:flex;align-items:center;gap:.5rem}
         .msb-topbar-icon{
             width:40px;height:40px;border-radius:50%;
             display:inline-flex;align-items:center;justify-content:center;
@@ -197,6 +207,18 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
             font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
             color:#94a3b8;padding:.9rem .75rem .35rem;
         }
+        /* A group of links that can be folded away. */
+        .msb-side-toggle{
+            width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+            background:none;border:none;cursor:pointer;text-align:left;
+            font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+            color:#94a3b8;padding:.9rem .75rem .35rem;transition:color .18s ease;
+        }
+        .msb-side-toggle:hover{color:#475569}
+        .msb-side-toggle .msb-side-caret{font-size:.7rem;transition:transform .28s ease}
+        .msb-side-toggle[aria-expanded="false"] .msb-side-caret{transform:rotate(-90deg)}
+        .msb-side-group{overflow:hidden;max-height:900px;transition:max-height .32s cubic-bezier(.4,0,.2,1)}
+        .msb-side-group.is-closed{max-height:0}
         .msb-side-link{
             display:flex;align-items:center;gap:.8rem;padding:.62rem .75rem;border-radius:12px;
             color:#334155;text-decoration:none;font-weight:600;font-size:.93rem;transition:all .18s ease;
@@ -316,17 +338,29 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
     <?php if (empty($GLOBALS["msb_exam_mode"])): ?>
     <nav class="navbar navbar-expand-lg sticky-top msb-topbar">
         <div class="container">
-            <a class="navbar-brand" href="<?php echo SITE_URL; ?>/">
-                <?php if (site_logo_url() !== ''): ?>
-                <img src="<?php echo htmlspecialchars(site_logo_url()); ?>" alt="<?php echo htmlspecialchars(SITE_NAME); ?> logo" style="height:34px;width:auto;max-width:160px;object-fit:contain;">
-                <?php else: ?>
-                <i class="fas fa-graduation-cap"></i>
+            <!-- The first row holds the name of the site. -->
+            <div class="msb-topbar-row1">
+                <a class="navbar-brand" href="<?php echo SITE_URL; ?>/">
+                    <?php if (site_logo_url() !== ''): ?>
+                    <img src="<?php echo htmlspecialchars(site_logo_url()); ?>" alt="<?php echo htmlspecialchars(SITE_NAME); ?> logo" style="height:28px;width:auto;max-width:140px;object-fit:contain;">
+                    <?php else: ?>
+                    <i class="fas fa-graduation-cap"></i>
+                    <?php endif; ?>
+                    <?php echo SITE_NAME; ?>
+                </a>
+                <?php if (!is_logged_in()): ?>
+                <div class="msb-guest-actions">
+                    <a href="<?php echo htmlspecialchars(msb_auth_url('login')); ?>" class="btn-login">Log in</a>
+                    <a href="<?php echo htmlspecialchars(msb_auth_url('register')); ?>" class="btn-signup">Sign Up</a>
+                </div>
                 <?php endif; ?>
-                <?php echo SITE_NAME; ?>
-            </a>
+            </div>
 
-            <div class="d-flex align-items-center gap-1 gap-sm-2 ms-auto">
-                <?php if (is_logged_in()):
+            <?php if (is_logged_in()): ?>
+            <!-- The second row holds the tools of the student, on the right. -->
+            <div class="msb-topbar-row2">
+                <div class="msb-topbar-tools">
+                <?php
                     require_once __DIR__ . '/../models/Notification.php';
                     $notifModel = new Notification($pdo);
                     $unreadCount = $notifModel->getUnreadCount((int)$_SESSION['user_id']);
@@ -367,6 +401,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/battle_arena.php"><i class="fas fa-khanda"></i> Battle Arena</a></li>
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots"></i> Messages<?php if ($unreadMsgCount > 0): ?> <span class="badge bg-primary rounded-pill ms-1"><?php echo $unreadMsgCount; ?></span><?php endif; ?></a></li>
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/my_exams.php"><i class="fas fa-clipboard-check"></i> My Exams</a></li>
                             <?php if (has_role('admin')): ?>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item text-danger" href="<?php echo SITE_URL; ?>/admin/"><i class="fas fa-lock"></i> Admin Panel</a></li>
@@ -375,16 +410,14 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
                         </ul>
                     </div>
-                <?php else: ?>
-                    <a href="<?php echo htmlspecialchars(msb_auth_url('login')); ?>" class="btn-login">Log in</a>
-                    <a href="<?php echo htmlspecialchars(msb_auth_url('register')); ?>" class="btn-signup">Sign Up</a>
-                <?php endif; ?>
 
                 <!-- The side bar, which holds every page of the site -->
-                <button type="button" class="msb-topbar-icon" id="msbSidebarToggle" title="Menu" aria-label="Open the menu" aria-controls="msbSidebar" aria-expanded="false">
-                    <i class="fas fa-bars" aria-hidden="true"></i>
-                </button>
+                    <button type="button" class="msb-topbar-icon" id="msbSidebarToggle" title="Menu" aria-label="Open the menu" aria-controls="msbSidebar" aria-expanded="false">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
+            <?php endif; ?>
         </div>
     </nav>
 
@@ -410,35 +443,57 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
             <div class="msb-sidebar-body">
                 <a class="msb-side-link<?php echo $msbPage === 'index.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/"><i class="fas fa-house"></i> Home</a>
 
-                <div class="msb-sidebar-label">Your school</div>
+                <!-- Your school: open by default -->
+                <button type="button" class="msb-side-toggle" data-side-group="grpSchool" aria-expanded="true" aria-controls="grpSchool">
+                    Your school <i class="fas fa-chevron-down msb-side-caret"></i>
+                </button>
+                <div class="msb-side-group" id="grpSchool">
                 <a class="msb-side-link<?php echo $msbPage === 'dashboard.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/dashboard.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
                 <a class="msb-side-link<?php echo $msbPage === 'cbt.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/cbt.php"><i class="fas fa-clipboard-check"></i> Take a CBT Exam</a>
+                <a class="msb-side-link<?php echo $msbPage === 'my_exams.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/my_exams.php"><i class="fas fa-award"></i> My Exams</a>
                 <a class="msb-side-link<?php echo $msbPage === 'study.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/study.php"><i class="fas fa-layer-group"></i> Past Questions Library</a>
                 <a class="msb-side-link<?php echo $msbPage === 'quizzes.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/quizzes.php"><i class="fas fa-brain"></i> Practice Quizzes</a>
                 <a class="msb-side-link<?php echo $msbPage === 'materials.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/materials.php"><i class="fas fa-book-open"></i> Study Materials</a>
                 <a class="msb-side-link<?php echo $msbPage === 'tutorials.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/tutorials.php"><i class="fas fa-play-circle"></i> Video Tutorials</a>
+                </div>
 
-                <div class="msb-sidebar-label">Examinations</div>
+                <!-- Examinations: folded away until it is wanted -->
+                <button type="button" class="msb-side-toggle" data-side-group="grpExams" aria-expanded="false" aria-controls="grpExams">
+                    Examinations <i class="fas fa-chevron-down msb-side-caret"></i>
+                </button>
+                <div class="msb-side-group is-closed" id="grpExams">
                 <a class="msb-side-link<?php echo $msbPage === 'jamb.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/jamb.php"><i class="fas fa-school"></i> JAMB</a>
                 <a class="msb-side-link<?php echo $msbPage === 'waec.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/waec.php"><i class="fas fa-school"></i> WAEC</a>
                 <a class="msb-side-link<?php echo $msbPage === 'neco.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/neco.php"><i class="fas fa-school"></i> NECO</a>
                 <a class="msb-side-link<?php echo $msbPage === 'tools.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/tools.php"><i class="fas fa-calculator"></i> Student Tools</a>
+                </div>
 
-                <div class="msb-sidebar-label">Community</div>
+                <!-- Community: open by default -->
+                <button type="button" class="msb-side-toggle" data-side-group="grpCommunity" aria-expanded="true" aria-controls="grpCommunity">
+                    Community <i class="fas fa-chevron-down msb-side-caret"></i>
+                </button>
+                <div class="msb-side-group" id="grpCommunity">
                 <a class="msb-side-link<?php echo $msbPage === 'discussions.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/discussions.php"><i class="fas fa-comments"></i> Community Forum</a>
+                <a class="msb-side-link<?php echo $msbPage === 'users.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/users.php"><i class="fas fa-users"></i> Find Friends</a>
                 <a class="msb-side-link<?php echo $msbPage === 'battle_hub.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/battle_hub.php"><i class="fas fa-khanda"></i> Battle Hub</a>
                 <a class="msb-side-link<?php echo $msbPage === 'battle_arena.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/battle_arena.php"><i class="fas fa-gamepad"></i> Battle Arena</a>
-                <a class="msb-side-link<?php echo $msbPage === 'users.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/users.php"><i class="fas fa-users"></i> Find Friends</a>
                 <a class="msb-side-link<?php echo $msbPage === 'blog.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/blog.php"><i class="fas fa-newspaper"></i> Blog</a>
                 <a class="msb-side-link<?php echo $msbPage === 'leaderboard.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/leaderboard.php"><i class="fas fa-trophy"></i> Leaderboard</a>
+                </div>
 
-                <div class="msb-sidebar-label">My account</div>
+                <!-- My account: folded away until it is wanted -->
+                <button type="button" class="msb-side-toggle" data-side-group="grpAccount" aria-expanded="false" aria-controls="grpAccount">
+                    My account <i class="fas fa-chevron-down msb-side-caret"></i>
+                </button>
+                <div class="msb-side-group is-closed" id="grpAccount">
                 <a class="msb-side-link<?php echo $msbPage === 'profile.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user"></i> My Profile</a>
                 <a class="msb-side-link<?php echo $msbPage === 'my_quizzes.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a>
+                <a class="msb-side-link<?php echo $msbPage === 'my_exams.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/my_exams.php"><i class="fas fa-award"></i> My Exams</a>
                 <a class="msb-side-link<?php echo $msbPage === 'messages.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots"></i> Messages</a>
                 <a class="msb-side-link<?php echo $msbPage === 'notifications.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/notifications.php"><i class="fas fa-bell"></i> Notifications</a>
                 <a class="msb-side-link<?php echo $msbPage === 'timetable.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/timetable.php"><i class="fas fa-calendar-alt"></i> My Timetable</a>
                 <a class="msb-side-link<?php echo $msbPage === 'settings.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/settings.php"><i class="fas fa-cog"></i> Settings</a>
+                </div>
 
                 <div class="msb-sidebar-label">About</div>
                 <a class="msb-side-link<?php echo $msbPage === 'about.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/about.php"><i class="fas fa-info-circle"></i> About Us</a>
@@ -480,6 +535,16 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
         });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && sidebar.classList.contains('open')) close();
+        });
+
+        // The groups of links can be folded away and opened again.
+        sidebar.querySelectorAll('[data-side-group]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var group = document.getElementById(btn.getAttribute('data-side-group'));
+                if (!group) return;
+                var closed = group.classList.toggle('is-closed');
+                btn.setAttribute('aria-expanded', closed ? 'false' : 'true');
+            });
         });
     })();
     </script>

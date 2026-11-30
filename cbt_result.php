@@ -88,6 +88,20 @@ if (!empty($xpBreakdown['label'])) {
 $courseKey  = trim((string)($session['course_key'] ?? ''));
 $courseName = trim((string)($session['course_name'] ?? ''));
 
+// The word of encouragement, chosen by the mark the student got. A low mark
+// is not a failure: this is practice, and the real exam is a different day.
+if ($percent >= 80) {
+    $motivation = ['emoji' => '🎉', 'head' => 'Outstanding work!', 'text' => 'You scored above 80%. You are already working at the level the real exam asks for. Keep this pace and your paper will speak for you.'];
+} elseif ($percent >= 60) {
+    $motivation = ['emoji' => '😊', 'head' => 'Strong work!', 'text' => 'A good score. You are closer than you think — one or two more practice papers and the gaps will close.'];
+} elseif ($percent >= 50) {
+    $motivation = ['emoji' => '💪', 'head' => 'You passed the bar!', 'text' => 'You crossed the pass mark. Keep the momentum going, one paper at a time, and watch your average climb.'];
+} elseif ($percent >= 40) {
+    $motivation = ['emoji' => '🙂', 'head' => 'Good effort!', 'text' => 'You are not far off. The corrections below show exactly which questions to fix, so sit one more paper and watch the score move.'];
+} else {
+    $motivation = ['emoji' => '🌱', 'head' => 'Do not be discouraged!', 'text' => 'This was a practice paper, not the real exam. Nobody is perfect on the first try — every paper you sit teaches you where to look, and that is how the score comes up.'];
+}
+
 // The corrections of every subject, and what the student should study next
 // for each of them: past questions, materials and video tutorials, but only
 // the ones that really exist.
@@ -336,6 +350,84 @@ body { background-color: #f8fafc; }
     .analytics-body .analytics-highlight { grid-template-columns: 1fr; }
 }
 
+/* The tag that says which course the exam was taken for */
+.result-hero-tag{
+    display:inline-flex;align-items:center;gap:.45rem;margin-bottom:.5rem;
+    background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);
+    color:#f8fafc;border-radius:50px;padding:.3rem .85rem;font-size:.82rem;font-weight:600;
+}
+.result-hero-tag i{color:#fbbf24}
+.result-hero-tag strong{color:#fff;font-weight:900}
+
+/* The analysis of every subject, inside the performance panel */
+.analytics-subject-list{display:flex;flex-direction:column;gap:.7rem}
+.analytics-subject{
+    background:rgba(255,255,255,.94);border-radius:14px;padding:.85rem 1rem;
+    border:1px solid rgba(255,255,255,.6);
+}
+.analytics-subject-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.analytics-subject-name{font-weight:800;color:#0f172a;font-size:.95rem}
+.analytics-subject-score{margin-left:auto;font-weight:900;color:#059669;font-size:1rem}
+.analytics-tag{
+    display:inline-flex;align-items:center;gap:.3rem;border-radius:50px;
+    padding:.15rem .55rem;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+}
+.analytics-tag.high{background:#ecfdf5;color:#047857}
+.analytics-tag.low{background:#fff7ed;color:#c2410c}
+.analytics-subject-bar{height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin:.5rem 0 .35rem}
+.analytics-subject-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#059669)}
+.analytics-subject-bar i.low{background:linear-gradient(90deg,#f59e0b,#d97706)}
+.analytics-subject-bar i.bad{background:linear-gradient(90deg,#ef4444,#dc2626)}
+.analytics-subject-meta{font-size:.8rem;color:#64748b}
+.analytics-subject-note{
+    margin-top:.55rem;padding:.55rem .7rem;border-radius:10px;
+    background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:.85rem;line-height:1.5;
+}
+.analytics-corrections-btn{
+    margin-top:1rem;width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem;
+    background:#fff;color:#059669;border:2px solid #10b981;border-radius:50px;
+    padding:.7rem 1.1rem;font-weight:800;font-size:.92rem;transition:all .2s ease;
+}
+.analytics-corrections-btn:hover{background:#10b981;color:#fff}
+.analytics-caret-wrap{margin-left:auto;display:inline-flex}
+
+/* ========================================= */
+/* THE WORD OF ENCOURAGEMENT                  */
+/* ========================================= */
+.msb-motivation{
+    position:fixed;inset:0;z-index:1080;display:none;
+    align-items:center;justify-content:center;padding:1.25rem;
+    background:rgba(15,23,42,.6);backdrop-filter:blur(3px);
+}
+.msb-motivation.is-open{display:flex}
+.msb-motivation-card{
+    background:#fff;border-radius:22px;max-width:460px;width:100%;
+    padding:2rem 1.75rem 1.75rem;text-align:center;position:relative;
+    box-shadow:0 25px 60px rgba(15,23,42,.3);animation:msbPop .28s ease;
+}
+@keyframes msbPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.msb-motivation-emoji{font-size:3.2rem;line-height:1;margin-bottom:.5rem}
+.msb-motivation-card h2{font-size:1.4rem;font-weight:900;color:#0f172a;margin:0 0 .5rem;letter-spacing:-.3px}
+.msb-motivation-text{color:#475569;font-size:.95rem;line-height:1.65;margin:0 0 .9rem}
+.msb-motivation-note{
+    background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:.8rem 1rem;
+    color:#166534;font-size:.87rem;line-height:1.55;text-align:left;
+}
+.msb-motivation-btn{
+    margin-top:1.25rem;width:100%;border:none;border-radius:50px;
+    background:linear-gradient(135deg,#10b981,#059669);color:#fff;
+    padding:.85rem 1.5rem;font-weight:800;font-size:.95rem;transition:all .2s ease;
+}
+.msb-motivation-btn:hover{transform:translateY(-2px);color:#fff}
+.msb-motivation-reopen{
+    margin-top:.9rem;background:none;border:none;color:rgba(255,255,255,.85);
+    font-size:.82rem;font-weight:700;text-decoration:underline;cursor:pointer;
+}
+.msb-motivation-reopen:hover{color:#fff}
+@media (max-width:576px){
+    .msb-motivation-card{padding:1.5rem 1.15rem}
+}
+
 /* ========================================= */
 /* THE CORRECTION TABS                      */
 /* ========================================= */
@@ -463,7 +555,7 @@ body { background-color: #f8fafc; }
     </nav>
 
     <div class="row g-4">
-        <div class="col-lg-8">
+        <div class="col-12">
             <div class="result-hero">
                 <div class="result-hero-inner">
                     <div class="result-hero-icon">
@@ -474,6 +566,11 @@ body { background-color: #f8fafc; }
                         <?php endif; ?>
                     </div>
                     <div class="result-hero-text">
+                        <?php if ($courseName !== ''): ?>
+                            <span class="result-hero-tag">
+                                <i class="fas fa-graduation-cap"></i> Taken for <strong><?php echo htmlspecialchars($courseName); ?></strong>
+                            </span>
+                        <?php endif; ?>
                         <h1 class="result-hero-title"><?php echo $isPassed ? 'Well Done!' : 'Keep Practicing!'; ?></h1>
                         <p class="result-hero-subtitle">
                             <?php echo htmlspecialchars($session['exam']); ?> CBT Exam &middot;
@@ -524,14 +621,9 @@ body { background-color: #f8fafc; }
                     </div>
                 </div>
 
-                <?php if ($courseName !== ''): ?>
-                    <div class="result-hero-course">
-                        <i class="fas fa-graduation-cap"></i>
-                        <span>Taken for <strong><?php echo htmlspecialchars($courseName); ?></strong></span>
-                        <span class="rhc-sep">|</span>
-                        <span class="rhc-mark">Total mark: <?php echo htmlspecialchars((string)(int)$totalScore); ?>/<?php echo $maxScore; ?></span>
-                    </div>
-                <?php endif; ?>
+                <button type="button" class="msb-motivation-reopen" id="msbMotivationOpen">
+                    <i class="fas fa-comment-dots me-1"></i> Read this again
+                </button>
 
                 <?php if ($xpEarned > 0): ?>
                     <div class="result-hero-course" style="background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.4);">
@@ -544,31 +636,50 @@ body { background-color: #f8fafc; }
                     </div>
                 <?php endif; ?>
 
-                <?php if ($strongest && $weakest): ?>
+                <?php if (!empty($subjectScores)): ?>
                     <button class="analytics-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#perfAnalytics"
                             aria-expanded="false" aria-controls="perfAnalytics">
                         <i class="fas fa-chart-pie me-2"></i> Performance Analytics
-                        <i class="fas fa-chevron-down analytics-caret"></i>
+                        <span class="analytics-caret-wrap"><i class="fas fa-chevron-down analytics-caret"></i></span>
                     </button>
                     <div class="collapse analytics-body" id="perfAnalytics">
-                        <div class="analytics-highlight">
-                            <div class="analytics-card strongest">
-                                <i class="fas fa-arrow-trend-up"></i>
-                                <div>
-                                    <div class="analytics-label">Strongest</div>
-                                    <div class="analytics-value"><?php echo htmlspecialchars($strongest['name']); ?></div>
-                                    <div class="analytics-pct"><?php echo htmlspecialchars((string)$strongest['score']); ?>/100</div>
+                        <div class="analytics-subject-list">
+                            <?php foreach ($subjectScores as $subject):
+                                $slug = (string)($subject['slug'] ?? '');
+                                $score = (float)$subject['score'];
+                                $isTop = $strongest && (string)($strongest['slug'] ?? '') === $slug;
+                                $isLow = $weakest && (string)($weakest['slug'] ?? '') === $slug && (!$strongest || (string)($strongest['slug'] ?? '') !== $slug);
+                                $barClass = $score >= 60 ? '' : ($score >= 40 ? ' low' : ' bad');
+                            ?>
+                                <div class="analytics-subject">
+                                    <div class="analytics-subject-head">
+                                        <span class="analytics-subject-name"><?php echo htmlspecialchars((string)$subject['name']); ?></span>
+                                        <?php if ($isTop): ?>
+                                            <span class="analytics-tag high"><i class="fas fa-arrow-trend-up"></i> Highest</span>
+                                        <?php endif; ?>
+                                        <?php if ($isLow): ?>
+                                            <span class="analytics-tag low"><i class="fas fa-arrow-trend-down"></i> Needs work</span>
+                                        <?php endif; ?>
+                                        <span class="analytics-subject-score"><?php echo htmlspecialchars((string)$subject['score']); ?>/100</span>
+                                    </div>
+                                    <div class="analytics-subject-bar"><i class="<?php echo trim($barClass); ?>" style="width: <?php echo max(2, min(100, $score)); ?>%;"></i></div>
+                                    <div class="analytics-subject-meta">
+                                        <?php echo (int)$subject['correct']; ?> correct of <?php echo (int)$subject['questions']; ?> questions
+                                        &middot; <?php echo (int)$subject['wrong']; ?> wrong &middot; <?php echo (int)$subject['blank']; ?> not answered
+                                    </div>
+                                    <?php if ($isLow): ?>
+                                        <div class="analytics-subject-note">
+                                            <?php echo $motivation['emoji']; ?> <?php echo htmlspecialchars($motivation['text']); ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
-                            </div>
-                            <div class="analytics-card weakest">
-                                <i class="fas fa-arrow-trend-down"></i>
-                                <div>
-                                    <div class="analytics-label">Needs work</div>
-                                    <div class="analytics-value"><?php echo htmlspecialchars($weakest['name']); ?></div>
-                                    <div class="analytics-pct"><?php echo htmlspecialchars((string)$weakest['score']); ?>/100</div>
-                                </div>
-                            </div>
+                            <?php endforeach; ?>
                         </div>
+
+                        <button type="button" class="analytics-corrections-btn" id="viewCorrectionsBtn">
+                            <i class="fas fa-book-open me-2"></i> View corrections
+                            <i class="fas fa-arrow-right ms-2"></i>
+                        </button>
                     </div>
                 <?php endif; ?>
             </div>
@@ -787,20 +898,24 @@ body { background-color: #f8fafc; }
                 </a>
             </div>
         </div>
+    </div>
+</div>
 
-        <div class="col-lg-4">
-            <div class="result-sidebar">
-                <div class="result-sidebar-section">
-                    <h4 class="result-sidebar-title"><i class="fas fa-layer-group me-2"></i>Subject by subject</h4>
-                    <?php foreach ($subjectScores as $subject): ?>
-                        <div class="sidebar-row">
-                            <span><?php echo htmlspecialchars($subject['name']); ?></span>
-                            <b><?php echo htmlspecialchars((string)$subject['score']); ?>/100</b>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        </div>
+<!-- The word of encouragement, shown before the result is read -->
+<div class="msb-motivation" id="msbMotivation" aria-hidden="true">
+    <div class="msb-motivation-card" role="dialog" aria-modal="true" aria-labelledby="msbMotivationTitle">
+        <div class="msb-motivation-emoji">🎯</div>
+        <h2 id="msbMotivationTitle">Exam completed</h2>
+        <p class="msb-motivation-text">
+            You have finished the paper. This was a practice exam, not the real examination, so the mark is only
+            telling you where you stand today and what to work on next. Take a breath, then open your result.
+        </p>
+        <p class="msb-motivation-note">
+            <i class="fas fa-lightbulb me-1"></i>
+            At the bottom of your corrections we have recommended what will help you improve
+            <?php echo htmlspecialchars((string)($weakest['name'] ?? ($strongest['name'] ?? 'this subject'))); ?>.
+        </p>
+        <button type="button" class="msb-motivation-btn" id="msbMotivationOk">See my result</button>
     </div>
 </div>
 
@@ -809,7 +924,6 @@ body { background-color: #f8fafc; }
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.correction-tab'));
     var panels = Array.prototype.slice.call(document.querySelectorAll('.correction-panel'));
     var bar = document.getElementById('correctionTabsBar');
-
     function show(id, scroll) {
         tabs.forEach(function (tab) {
             var on = tab.getAttribute('data-panel') === id;
@@ -865,6 +979,65 @@ body { background-color: #f8fafc; }
             }
         });
     });
+
+    // The performance panel opens the corrections of the subject being read.
+    var correctionsBtn = document.getElementById('viewCorrectionsBtn');
+    if (correctionsBtn) {
+        correctionsBtn.addEventListener('click', function () {
+            var active = document.querySelector('.correction-panel.active');
+            if (!active) {
+                var first = document.querySelector('.correction-panel');
+                if (!first) return;
+                show(first.id, false);
+                active = first;
+            }
+            scrollToPanel(active.id);
+        });
+    }
+
+    // The word of encouragement: shown once, and it can be opened again.
+    var motivation = document.getElementById('msbMotivation');
+    var motivationOk = document.getElementById('msbMotivationOk');
+    var motivationOpen = document.getElementById('msbMotivationOpen');
+    var storageKey = 'msb_cbt_message_<?php echo (int)$sessionId; ?>';
+
+    function storageGet(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function storageSet(key) {
+        try { window.localStorage.setItem(key, '1'); } catch (e) {}
+    }
+    function showMotivation() {
+        if (!motivation) return;
+        motivation.classList.add('is-open');
+        motivation.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        if (motivationOk) motivationOk.focus();
+    }
+    function hideMotivation() {
+        if (!motivation) return;
+        motivation.classList.remove('is-open');
+        motivation.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+    if (motivationOk) {
+        motivationOk.addEventListener('click', function () {
+            storageSet(storageKey);
+            hideMotivation();
+        });
+    }
+    if (motivationOpen) {
+        motivationOpen.addEventListener('click', showMotivation);
+    }
+    if (motivation) {
+        motivation.addEventListener('click', function (event) {
+            if (event.target === motivation) hideMotivation();
+        });
+    }
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && motivation && motivation.classList.contains('is-open')) hideMotivation();
+    });
+    if (motivation && !storageGet(storageKey)) showMotivation();
 })();
 </script>
 
