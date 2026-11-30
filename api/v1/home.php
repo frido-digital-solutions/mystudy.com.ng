@@ -196,10 +196,26 @@ function api_home_summary(PDO $pdo, int $userId): array {
 
     $weekly = api_home_week($pdo, $userId);
 
+    // Where this account stands among the students who have earned a point.
+    // The same count the leaderboard page works out, so the number on the front
+    // page is the number on the board.
+    $xpRank = null;
+    try {
+        $s = $pdo->prepare("SELECT COUNT(*) + 1 FROM users
+                             WHERE status = 'active' AND points > (SELECT points FROM users WHERE id = ?)");
+        $s->execute([$userId]);
+        $xpRank = (int)$s->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('api home rank: ' . $e->getMessage());
+    }
+
     return [
         'points' => (int)$stats['points'],
-        'level' => (int)$stats['level'],
+        // The rank title the website prints next to a level number.
         'rank' => $ranks[(int)$stats['level']] ?? 'Scholar',
+        // Where this account stands on the XP board.
+        'xp_rank' => $xpRank,
+        'level' => (int)$stats['level'],
         'level_progress' => (int)($progress['progress'] ?? 0),
         'xp_to_next_level' => (int)($progress['points_needed'] ?? 0),
         'next_level' => (int)$stats['level'] + 1,
