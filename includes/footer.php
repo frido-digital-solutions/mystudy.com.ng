@@ -69,9 +69,11 @@
     <?php endif; ?>
 
     <!-- Back to Top Button -->
+    <?php if (empty($GLOBALS["msb_exam_mode"])): ?>
     <button id="backToTop" class="shadow-lg" style="display: none; position: fixed; bottom: 30px; right: 30px; z-index: 99; width: 45px; height: 45px; background: var(--primary, #10b981); color: white; border-radius: 50%; border: none; font-size: 18px; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center;">
         <i class="fas fa-arrow-up"></i>
     </button>
+    <?php endif; ?>
 
     <style>
         .footer-links a:hover {

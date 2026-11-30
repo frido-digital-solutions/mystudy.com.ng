@@ -65,6 +65,7 @@ $minutes     = (int)($_POST['minutes'] ?? 20);
 if (!in_array($minutes, Cbt::TIME_CHOICES, true)) $minutes = 20;
 
 // A course has to be sat with the combination it publishes.
+$courseName = '';
 if ($courseKey !== '') {
     $course = Cbt::course($pdo, $courseKey);
     if (!$course) {
@@ -76,6 +77,7 @@ if ($courseKey !== '') {
         header('Location: ' . SITE_URL . '/cbt.php?error=combination');
         exit;
     }
+    $courseName = (string)$course['name'];
 }
 
 // Every subject has to be one the library holds for this examination.
@@ -106,7 +108,9 @@ try {
         $year,
         $plan,
         $standard ? 40 : $perSubject,
-        $minutes
+        $minutes,
+        $courseKey,
+        $courseName
     );
 } catch (Throwable $e) {
     error_log('CBT start failed: ' . $e->getMessage());

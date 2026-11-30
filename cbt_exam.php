@@ -39,14 +39,14 @@ $page_description = 'A timed CBT examination built from real past questions.';
 $timeLeft   = $cbt->timeLeft($session);
 $subjects   = $session['questions'];                 // slug => questions
 $plan       = $session['subjects'];                  // the plan that was agreed
-$firstSlug  = array_key_first($subjects) ?: '';
-
-// The subjects that get a calculator: the ones that need to work something out.
-$calculatorSubjects = ['mathematics', 'physics', 'chemistry', 'economics', 'further-mathematics', 'technical-mathematics'];
 
 // While a student is in the examination, nothing may open over the paper:
 // no celebration, no announcement. The exam is the only thing on the screen.
 $GLOBALS['msb_exam_mode'] = true;
+
+// No site footer either: the paper is the whole page.
+$hide_main_footer    = true;
+$hide_minimal_footer = true;
 
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -98,6 +98,22 @@ body { background-color: #f8fafc; }
 }
 .quiz-top-meta i { color: #10b981; }
 .quiz-meta-sep { color: #475569; margin: 0 0.25rem; }
+.quiz-top-course {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(16,185,129,0.16);
+    border: 1px solid rgba(16,185,129,0.4);
+    color: #a7f3d0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0.25rem 0.7rem;
+    border-radius: 50px;
+    margin-bottom: 0.5rem;
+    max-width: 100%;
+}
+.quiz-top-course i { flex-shrink: 0; }
+.quiz-top-course span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quiz-top-timer {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     color: #fff;
@@ -139,25 +155,50 @@ body { background-color: #f8fafc; }
 .exam-top-btn.end { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); }
 .exam-top-btn.end:hover { background: #dc2626; border-color: #dc2626; }
 .exam-top-btn.only-mobile { display: none; }
+.exam-top-btn.icon {
+    width: 40px; height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.exam-top-btn.icon i { font-size: 1rem; margin: 0 !important; }
 
 /* ========================================= */
 /* THE SUBJECT TABS                          */
 /* ========================================= */
+.subject-tabs-wrap { margin-bottom: 1.25rem; }
+.subject-scroll-hint {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #94a3b8;
+    padding: 0 0.25rem 0.5rem;
+}
+.subject-scroll-hint i { color: #10b981; }
 .subject-tab-btn {
-    border-radius: 12px;
+    border-radius: 10px;
     transition: all 0.3s ease;
     border: 2px solid #e2e8f0;
     background: #fff;
     color: #64748b;
     font-weight: 700;
+    font-size: 0.86rem;
+    padding: 0.5rem 0.85rem !important;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
 }
+.subject-tab-btn i { font-size: 0.8rem; margin-right: 0.4rem !important; }
 .subject-tab-btn:hover:not(.active) { border-color: #cbd5e1; background: #f8fafc; color: #334155; }
 .subject-tab-btn.active { border-color: #10b981 !important; background: #f0fdf4 !important; color: #10b981 !important; box-shadow: 0 4px 15px rgba(16,185,129,0.15); }
 .subject-tab-btn .tab-count {
-    display: inline-block; margin-left: 0.5rem;
+    display: inline-block; margin-left: 0.45rem;
     background: #f1f5f9; color: #475569;
-    border-radius: 50px; padding: 0.1rem 0.5rem;
-    font-size: 0.72rem; font-weight: 700;
+    border-radius: 50px; padding: 0.05rem 0.45rem;
+    font-size: 0.7rem; font-weight: 700;
 }
 .subject-tab-btn.active .tab-count { background: #d1fae5; color: #047857; }
 .subject-tab-btn.done .tab-count { background: #d1fae5; color: #047857; }
@@ -245,23 +286,26 @@ body { background-color: #f8fafc; }
 /* ========================================= */
 .quiz-controls {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
     gap: 0.75rem;
     margin-top: 1rem;
     padding: 1rem 0;
     border-top: 1px solid #e2e8f0;
 }
-.quiz-controls-nav { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.quiz-controls-nav { display: flex; gap: 0.75rem; width: 100%; justify-content: center; }
 .btn-quiz-nav {
     background: #fff;
     border: 2px solid #e2e8f0;
     border-radius: 50px;
-    padding: 0.75rem 1.75rem;
+    padding: 0.7rem 1.5rem;
     font-weight: 700;
     font-size: 0.95rem;
     color: #475569;
     transition: all 0.2s ease;
+    flex: 1;
+    max-width: 220px;
+    text-align: center;
 }
 .btn-quiz-nav:hover { border-color: #10b981; color: #10b981; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16,185,129,0.15); }
 .btn-quiz-nav:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
@@ -270,15 +314,15 @@ body { background-color: #f8fafc; }
     border: none !important;
     color: #fff !important;
     border-radius: 50px;
-    padding: 0.75rem 2rem;
+    padding: 0.7rem 2rem;
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.95rem;
     box-shadow: 0 6px 20px rgba(239,68,68,0.3);
     transition: all 0.3s ease;
+    width: 100%;
+    max-width: 460px;
 }
 .btn-quiz-end:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 30px rgba(239,68,68,0.4); background: #b91c1c !important; color: #fff !important; }
-.saved-hint { font-size: 0.8rem; color: #94a3b8; display: inline-flex; align-items: center; gap: 0.4rem; }
-.saved-hint i { color: #10b981; }
 
 /* ========================================= */
 /* THE NAVIGATOR                            */
@@ -371,6 +415,7 @@ body { background-color: #f8fafc; }
     .quiz-top-inner { flex-direction: row !important; flex-wrap: wrap !important; justify-content: space-between !important; align-items: center !important; gap: 0.5rem; text-align: left !important; }
     .quiz-top-info { order: 2; flex: 1 0 100% !important; min-width: 0; }
     .quiz-top-title { display: none !important; }
+    .quiz-top-course { margin-bottom: 0.35rem; font-size: 0.76rem; padding: 0.2rem 0.6rem; }
     .quiz-top-meta { flex-wrap: nowrap !important; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; font-size: 0.78rem !important; gap: 0.4rem !important; }
     .quiz-top-meta::-webkit-scrollbar { display: none; }
     .quiz-top-actions { order: 1; flex: 1 0 100% !important; justify-content: space-between !important; }
@@ -378,6 +423,12 @@ body { background-color: #f8fafc; }
     .exam-top-btn { padding: 0.45rem 0.8rem; font-size: 0.8rem; }
     .exam-top-btn .btn-label { display: none; }
     .exam-top-btn i { font-size: 0.95rem; }
+
+    /* the subject tabs are small on a phone, and the student is told to scroll */
+    .subject-scroll-hint { display: flex; }
+    .subject-tab-btn { font-size: 0.78rem; padding: 0.4rem 0.65rem !important; border-radius: 9px; }
+    .subject-tab-btn i { display: none; }
+    .subject-tab-btn .tab-count { margin-left: 0.3rem; font-size: 0.66rem; padding: 0.05rem 0.35rem; }
 
     body { padding-bottom: 120px; }
     .quiz-controls {
@@ -387,11 +438,10 @@ body { background-color: #f8fafc; }
         background: rgba(248,250,252,0.95);
         backdrop-filter: blur(10px);
         box-shadow: 0 -10px 30px rgba(0,0,0,0.06);
-        flex-direction: column; gap: 0.5rem;
     }
     .quiz-controls-nav { width: 100%; gap: 0.5rem; }
-    .quiz-controls-nav .btn-quiz-nav { flex: 1; text-align: center; padding: 0.6rem 0.8rem !important; font-size: 0.9rem !important; }
-    .btn-quiz-end { width: 100%; padding: 0.6rem 1rem !important; font-size: 0.95rem !important; }
+    .quiz-controls-nav .btn-quiz-nav { flex: 1; text-align: center; padding: 0.55rem 0.6rem !important; font-size: 0.88rem !important; max-width: none; }
+    .btn-quiz-end { width: 100%; max-width: none; padding: 0.55rem 1rem !important; font-size: 0.92rem !important; }
 
     .quiz-question .question-stem { padding: 1rem 1.15rem 0.75rem !important; }
     .question-text { font-size: 1.05rem !important; line-height: 1.5 !important; }
@@ -408,6 +458,12 @@ body { background-color: #f8fafc; }
         <div class="quiz-top-inner">
             <div class="quiz-top-info">
                 <h1 class="quiz-top-title"><?php echo htmlspecialchars($session['exam']); ?> CBT Exam</h1>
+                <?php if (!empty($session['course_name'])): ?>
+                    <div class="quiz-top-course">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span><?php echo htmlspecialchars($session['course_name']); ?></span>
+                    </div>
+                <?php endif; ?>
                 <div class="quiz-top-meta">
                     <span><i class="fas fa-layer-group me-1"></i> <?php echo count($subjects); ?> subjects</span>
                     <span class="quiz-meta-sep">·</span>
@@ -421,11 +477,9 @@ body { background-color: #f8fafc; }
                 <button type="button" class="exam-top-btn only-mobile" id="openNavigator">
                     <i class="fas fa-th"></i> <span class="btn-label">Questions</span>
                 </button>
-                <?php if (in_array(strtolower((string)$firstSlug), $calculatorSubjects, true)): ?>
-                    <button type="button" class="exam-top-btn" id="openCalc">
-                        <i class="fas fa-calculator"></i> <span class="btn-label">Calculator</span>
-                    </button>
-                <?php endif; ?>
+                <button type="button" class="exam-top-btn icon" id="openCalc" title="Calculator" aria-label="Open calculator">
+                    <i class="fas fa-calculator"></i>
+                </button>
                 <button type="button" class="exam-top-btn end" id="openEnd">
                     <i class="fas fa-flag-checkered"></i> <span class="btn-label">End Exam</span>
                 </button>
@@ -437,14 +491,19 @@ body { background-color: #f8fafc; }
 
 <div class="container py-4">
     <!-- the subjects of this exam -->
-    <div class="card border-0 mb-4" style="border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.03);">
-        <div class="card-body p-2 d-flex flex-nowrap" style="overflow-x: auto; gap: 0.5rem;" id="subjectTabsContainer">
-            <?php $tabIndex = 0; foreach ($subjects as $slug => $questions): ?>
-                <button class="btn subject-tab-btn px-4 py-3 flex-shrink-0<?php echo $tabIndex === 0 ? ' active' : ''; ?>" data-subject="<?php echo htmlspecialchars($slug); ?>">
-                    <i class="fas fa-book me-2"></i><?php echo htmlspecialchars($questions[0]['subject_name']); ?>
-                    <span class="tab-count" data-count="<?php echo htmlspecialchars($slug); ?>">0/<?php echo count($questions); ?></span>
-                </button>
-            <?php $tabIndex++; endforeach; ?>
+    <div class="card border-0 subject-tabs-wrap" style="border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.03);">
+        <div class="card-body p-2">
+            <div class="subject-scroll-hint">
+                <i class="fas fa-arrows-left-right"></i> Scroll to switch between your subjects
+            </div>
+            <div class="d-flex flex-nowrap" style="overflow-x: auto; gap: 0.4rem; scrollbar-width: thin;" id="subjectTabsContainer">
+                <?php $tabIndex = 0; foreach ($subjects as $slug => $questions): ?>
+                    <button class="btn subject-tab-btn flex-shrink-0<?php echo $tabIndex === 0 ? ' active' : ''; ?>" data-subject="<?php echo htmlspecialchars($slug); ?>">
+                        <i class="fas fa-book"></i><?php echo htmlspecialchars($questions[0]['subject_name']); ?>
+                        <span class="tab-count" data-count="<?php echo htmlspecialchars($slug); ?>">0/<?php echo count($questions); ?></span>
+                    </button>
+                <?php $tabIndex++; endforeach; ?>
+            </div>
         </div>
     </div>
 
@@ -462,13 +521,8 @@ body { background-color: #f8fafc; }
                 <div class="quiz-controls-nav">
                     <button class="btn btn-quiz-nav" type="button" id="prevBtn"><i class="fas fa-chevron-left me-2"></i> Previous</button>
                     <button class="btn btn-quiz-nav" type="button" id="nextBtn">Next <i class="fas fa-chevron-right ms-2"></i></button>
-                    <button class="btn btn-quiz-nav" type="button" id="clearBtn"><i class="fas fa-eraser me-2"></i> Clear</button>
-                    <button class="btn btn-quiz-nav" type="button" id="flagBtn"><i class="fas fa-flag me-2"></i> <span id="flagLabel">Flag</span></button>
                 </div>
-                <div class="d-flex align-items-center gap-3">
-                    <span class="saved-hint" id="savedHint"><i class="fas fa-check-circle"></i> Answer saved</span>
-                    <button class="btn btn-quiz-end" type="button" id="endBtn"><i class="fas fa-flag-checkered me-2"></i> End Exam</button>
-                </div>
+                <button class="btn btn-quiz-end" type="button" id="endBtn"><i class="fas fa-flag-checkered me-2"></i> End Exam</button>
             </div>
         </div>
 
@@ -483,7 +537,6 @@ body { background-color: #f8fafc; }
                     <div class="quiz-sidebar-legend">
                         <div class="legend-item"><span class="legend-dot answered"></span> Answered</div>
                         <div class="legend-item"><span class="legend-dot unanswered"></span> Not answered</div>
-                        <div class="legend-item"><span class="legend-dot flagged"></span> Flagged</div>
                     </div>
                 </div>
             </div>
@@ -501,14 +554,13 @@ body { background-color: #f8fafc; }
         <div class="quiz-sidebar-legend mt-3">
             <div class="legend-item"><span class="legend-dot answered"></span> Answered</div>
             <div class="legend-item"><span class="legend-dot unanswered"></span> Not answered</div>
-            <div class="legend-item"><span class="legend-dot flagged"></span> Flagged</div>
         </div>
     </div>
 </div>
 
 <!-- the calculator -->
 <div class="modal fade" id="calcModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
     <div class="modal-content" style="border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3);">
       <div class="calc-screen">
         <div class="calc-expr" id="calcExpr">&nbsp;</div>
@@ -516,8 +568,8 @@ body { background-color: #f8fafc; }
       </div>
       <div class="calc-keys" id="calcKeys">
         <button type="button" class="cl" data-k="C">C</button>
-        <button type="button" class="op" data-k="(">(</button>
-        <button type="button" class="op" data-k=")">)</button>
+        <button type="button" class="op" data-k="neg">±</button>
+        <button type="button" class="op" data-k="%">%</button>
         <button type="button" class="op" data-k="/">÷</button>
         <button type="button" data-k="7">7</button>
         <button type="button" data-k="8">8</button>
@@ -533,7 +585,7 @@ body { background-color: #f8fafc; }
         <button type="button" class="op" data-k="+">+</button>
         <button type="button" data-k="0">0</button>
         <button type="button" data-k=".">.</button>
-        <button type="button" class="op" data-k="sqrt">√</button>
+        <button type="button" class="cl" data-k="back">⌫</button>
         <button type="button" class="eq" data-k="=">=</button>
       </div>
     </div>
@@ -553,13 +605,49 @@ body { background-color: #f8fafc; }
           <i class="fas fa-sign-out-alt"></i>
         </div>
         <h4 class="fw-bold mb-3" style="color: #1e293b;">Submit your exam?</h4>
-        <p class="text-muted mb-4" style="font-size: 1.05rem; line-height: 1.6;" id="endText">
+        <p class="text-muted mb-3" style="font-size: 1.05rem; line-height: 1.6;" id="endText">
             Every answer you gave is saved. Once you submit, the exam is marked and your result is shown.
         </p>
+        <div id="endWarnBox" style="display: none; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 14px; padding: 0.9rem 1rem; font-size: 0.95rem; font-weight: 600; line-height: 1.55; margin-bottom: 1.25rem; text-align: left;">
+            <i class="fas fa-exclamation-triangle me-2"></i><span id="endWarnText"></span>
+        </div>
         <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
             <button type="button" class="btn btn-outline-secondary px-4 py-2 fw-bold" style="border-radius: 12px;" data-bs-dismiss="modal">Keep working</button>
             <a class="btn btn-danger px-4 py-2 fw-bold" style="border-radius: 12px;" id="submitLink"
                href="<?php echo SITE_URL; ?>/cbt_result.php?session=<?php echo $sessionId; ?>&submit=1">Submit &amp; See result</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- the guard that catches the student trying to walk out of the exam -->
+<div class="modal fade" id="leaveModal" tabindex="-1" aria-labelledby="leaveModalLabel" aria-hidden="true" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3);">
+      <div class="modal-header border-0 bg-warning text-dark p-4">
+        <h5 class="modal-title fw-bold" id="leaveModalLabel" style="font-size: 1.25rem;"><i class="fas fa-door-open me-2"></i>You are leaving the exam</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 text-center">
+        <div style="width: 70px; height: 70px; background: rgba(245,158,11,0.14); color: #d97706; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1.5rem;">
+          <i class="fas fa-arrow-left"></i>
+        </div>
+        <h4 class="fw-bold mb-3" style="color: #1e293b;">Leave this exam?</h4>
+        <p class="text-muted mb-3" style="font-size: 1.05rem; line-height: 1.6;">
+            Going back now submits this exam. Your saved answers are marked, and every question you did not answer is marked 0 and counts against your score.
+        </p>
+        <p class="text-muted mb-4" style="font-size: 0.95rem; line-height: 1.6;">
+            Choose <strong>Continue exam</strong> to go back to your paper and keep working.
+        </p>
+        <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
+            <button type="button" class="btn btn-success px-4 py-2 fw-bold" style="border-radius: 12px;" id="continueExamBtn">
+                <i class="fas fa-pen me-2"></i>Continue exam
+            </button>
+            <a class="btn btn-danger px-4 py-2 fw-bold" style="border-radius: 12px;" id="leaveSubmitLink"
+               href="<?php echo SITE_URL; ?>/cbt_result.php?session=<?php echo $sessionId; ?>&submit=1">
+                <i class="fas fa-flag-checkered me-2"></i>End exam &amp; leave
+            </a>
         </div>
       </div>
     </div>
@@ -611,18 +699,14 @@ body { background-color: #f8fafc; }
         return QUESTIONS[state.subject].items[state.index];
     }
 
-    function save(item, answer, flagged) {
+    function save(item, answer) {
         var body = 'session=' + SESSION + '&question=' + item.id;
         if (answer !== undefined) body += '&answer=' + encodeURIComponent(answer);
-        if (flagged !== undefined) body += '&flagged=' + (flagged ? 1 : 0);
         fetch(ENDPOINT, {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded'},
             body: body,
             keepalive: true
-        }).then(function () {
-            var hint = document.getElementById('savedHint');
-            hint.style.opacity = '1';
         }).catch(function () {});
     }
 
@@ -683,9 +767,6 @@ body { background-color: #f8fafc; }
             box.appendChild(row);
         });
 
-        document.getElementById('flagLabel').textContent = item.flagged ? 'Flagged' : 'Flag';
-        document.getElementById('flagBtn').classList.toggle('btn-outline-warning', !!item.flagged);
-
         document.getElementById('prevBtn').disabled = (state.index === 0);
         document.getElementById('nextBtn').disabled = (state.index === list.length - 1);
 
@@ -713,7 +794,6 @@ body { background-color: #f8fafc; }
                 dot.type = 'button';
                 dot.className = 'nav-item btn btn-sm btn-outline-secondary'
                     + (item.answer !== '' ? ' answered' : '')
-                    + (item.flagged ? ' flagged' : '')
                     + (slug === state.subject && i === state.index ? ' current' : '');
                 dot.textContent = item.number;
                 dot.addEventListener('click', function () {
@@ -773,18 +853,17 @@ body { background-color: #f8fafc; }
         var list = QUESTIONS[state.subject].items;
         if (state.index < list.length - 1) { state.index++; render(); }
     });
-    document.getElementById('clearBtn').addEventListener('click', function () {
-        var item = current();
-        item.answer = '';
-        save(item, '');
-        render();
-    });
-    document.getElementById('flagBtn').addEventListener('click', function () {
-        var item = current();
-        item.flagged = !item.flagged;
-        save(item, undefined, item.flagged);
-        render();
-    });
+
+    // ---- how many questions are still unanswered
+    function counts() {
+        var done = 0, total = 0;
+        subjectOrder.forEach(function (slug) {
+            var data = QUESTIONS[slug];
+            total += data.items.length;
+            data.items.forEach(function (q) { if (q.answer !== '') done++; });
+        });
+        return {done: done, total: total, blank: total - done};
+    }
 
     // ---- the clock
     function tick() {
@@ -796,6 +875,7 @@ body { background-color: #f8fafc; }
             box.textContent = '00:00';
             if (!submitted) {
                 submitted = true;
+                leaving = true;
                 document.getElementById('submitLink').click();
             }
             return;
@@ -809,28 +889,98 @@ body { background-color: #f8fafc; }
 
     // ---- the panels
     var endModal = document.getElementById('endModal');
+    var leaveModal = document.getElementById('leaveModal');
     var calcModal = document.getElementById('calcModal');
     var navSheet = document.getElementById('navSheet');
 
     document.getElementById('openNavigator').addEventListener('click', function () {
         navSheet.classList.add('on');
     });
-    document.getElementById('openEnd').addEventListener('click', function () {
+
+    // The End Exam panel tells the student exactly what is still missing.
+    function showEndModal() {
+        var c = counts();
+        var warn = document.getElementById('endWarnBox');
+        var text = document.getElementById('endWarnText');
+        if (c.blank > 0) {
+            text.innerHTML = '<strong>' + c.blank + ' question' + (c.blank === 1 ? '' : 's')
+                + ' still unanswered.</strong> Submitting now would mark ' + (c.blank === 1 ? 'it' : 'them')
+                + ' 0 and would affect your score.';
+            warn.style.display = 'block';
+        } else {
+            warn.style.display = 'none';
+        }
+        document.getElementById('endText').innerHTML =
+            'You have answered <strong>' + c.done + ' of ' + c.total + '</strong> questions. '
+            + 'Once you submit, the exam is marked and your result is shown.';
         new bootstrap.Modal(endModal).show();
-    });
-    document.getElementById('endBtn').addEventListener('click', function () {
-        new bootstrap.Modal(endModal).show();
-    });
+    }
+    document.getElementById('openEnd').addEventListener('click', showEndModal);
+    document.getElementById('endBtn').addEventListener('click', showEndModal);
     document.querySelectorAll('[data-close]').forEach(function (el) {
         el.addEventListener('click', function () {
             document.getElementById(el.getAttribute('data-close')).classList.remove('on');
         });
     });
 
+    // ---- the guard that catches a student walking out of the exam
+    //
+    // The back button is caught here. The student is told, in the same plain
+    // words the End Exam panel uses, that leaving submits the exam, and is
+    // given the choice to go back to the paper or to end it.
+    var leaving = false;
+    function armGuard() {
+        try { window.history.pushState({msbExam: 1}, ''); } catch (e) {}
+    }
+    if (window.history && window.history.pushState) {
+        armGuard();
+        window.addEventListener('popstate', function () {
+            if (leaving) return;
+            armGuard();
+            new bootstrap.Modal(leaveModal).show();
+        });
+    }
+    document.getElementById('continueExamBtn').addEventListener('click', function () {
+        armGuard();
+        bootstrap.Modal.getInstance(leaveModal).hide();
+    });
+    document.getElementById('leaveSubmitLink').addEventListener('click', function () {
+        leaving = true;
+    });
+    document.getElementById('submitLink').addEventListener('click', function () {
+        leaving = true;
+    });
+
     // ---- the calculator
-    var calcValue = '0', calcExpr = '';
+    //
+    // A plain calculator, the kind a candidate is given in the hall: digits,
+    // the four operations, a percentage, a sign change and a backspace.
+    var calcAcc = null;     // the number kept on the left of the operation
+    var calcOp = null;      // the operation waiting to be applied
+    var calcEntry = '0';    // the number being typed
+    var calcFresh = true;   // the next digit starts a new number
     var calcKeys = document.getElementById('calcKeys');
     var openCalc = document.getElementById('openCalc');
+
+    function calcSymbol(op) {
+        return {'+': '+', '-': '−', '*': '×', '/': '÷'}[op] || op;
+    }
+    function calcRound(n) {
+        if (!isFinite(n)) return NaN;
+        return Math.round(n * 1e10) / 1e10;
+    }
+    function calcApply(a, op, b) {
+        if (op === '+') return a + b;
+        if (op === '-') return a - b;
+        if (op === '*') return a * b;
+        if (op === '/') return b === 0 ? NaN : a / b;
+        return b;
+    }
+    function calcPaint() {
+        document.getElementById('calcValue').textContent = calcEntry;
+        document.getElementById('calcExpr').textContent =
+            (calcAcc !== null && calcOp) ? (calcAcc + ' ' + calcSymbol(calcOp)) : ' ';
+    }
     if (openCalc) {
         openCalc.addEventListener('click', function () {
             new bootstrap.Modal(calcModal).show();
@@ -839,20 +989,53 @@ body { background-color: #f8fafc; }
     calcKeys.addEventListener('click', function (event) {
         var key = event.target.getAttribute('data-k');
         if (!key) return;
-        if (key === 'C') { calcValue = '0'; calcExpr = ''; }
-        else if (key === '=') {
-            try {
-                var result = Function('"use strict";return (' + calcValue + ')')();
-                if (!isFinite(result)) { calcValue = 'Error'; }
-                else { calcExpr = calcValue + ' ='; calcValue = String(Math.round(result * 1e10) / 1e10); }
-            } catch (e) { calcValue = 'Error'; }
+
+        if (key === 'C') {
+            calcAcc = null; calcOp = null; calcEntry = '0'; calcFresh = true;
         }
-        else if (key === 'sqrt') { calcValue = '√(' + calcValue + ')'; }
-        else if (key === '*') { calcValue += '*'; }
-        else if (key === '/') { calcValue += '/'; }
-        else { calcValue += key; }
-        document.getElementById('calcValue').textContent = calcValue;
-        document.getElementById('calcExpr').textContent = calcExpr || ' ';
+        else if (key === 'back') {
+            if (!calcFresh) {
+                calcEntry = calcEntry.length > 1 ? calcEntry.slice(0, -1) : '0';
+                if (calcEntry === '-' || calcEntry === '') calcEntry = '0';
+            }
+        }
+        else if (key === 'neg') {
+            calcEntry = calcEntry.charAt(0) === '-' ? calcEntry.slice(1) : '-' + calcEntry;
+            calcFresh = false;
+        }
+        else if (key === '%') {
+            calcEntry = String(calcRound(Number(calcEntry) / 100));
+            calcFresh = false;
+        }
+        else if (key === '=') {
+            if (calcAcc !== null && calcOp) {
+                calcAcc = calcRound(calcApply(calcAcc, calcOp, Number(calcEntry)));
+                calcEntry = isFinite(calcAcc) ? String(calcAcc) : 'Error';
+                calcAcc = null; calcOp = null;
+            }
+            calcFresh = true;
+        }
+        else if (key === '+' || key === '-' || key === '*' || key === '/') {
+            if (calcAcc === null) {
+                calcAcc = Number(calcEntry);
+            } else if (!calcFresh) {
+                calcAcc = calcRound(calcApply(calcAcc, calcOp, Number(calcEntry)));
+                calcEntry = isFinite(calcAcc) ? String(calcAcc) : 'Error';
+            }
+            calcOp = key;
+            calcFresh = true;
+        }
+        else if (key === '.') {
+            if (calcFresh) { calcEntry = '0.'; calcFresh = false; }
+            else if (calcEntry.indexOf('.') === -1) { calcEntry += '.'; }
+        }
+        else if (/^[0-9]$/.test(key)) {
+            if (calcFresh) { calcEntry = key; calcFresh = false; }
+            else if (calcEntry === '0') { calcEntry = key; }
+            else if (calcEntry === '-0') { calcEntry = '-' + key; }
+            else { calcEntry += key; }
+        }
+        calcPaint();
     });
 
     state.subject = subjectOrder[0];

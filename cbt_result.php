@@ -76,6 +76,63 @@ foreach ($subjectScores as $subject) {
     if ($weakest === null   || (float)$subject['score'] < (float)$weakest['score'])   $weakest = $subject;
 }
 
+// The course the whole exam was taken for, if it was taken for one.
+$courseKey  = trim((string)($session['course_key'] ?? ''));
+$courseName = trim((string)($session['course_name'] ?? ''));
+
+// The corrections of every subject, and what the student should study next
+// for each of them: past questions, materials and video tutorials, but only
+// the ones that really exist.
+require_once __DIR__ . '/models/Material.php';
+require_once __DIR__ . '/models/Tutorial.php';
+
+$materialModel = null;
+$tutorialModel = null;
+try { $materialModel = new Material($pdo); } catch (Throwable $e) { $materialModel = null; }
+try { $tutorialModel = new Tutorial($pdo); } catch (Throwable $e) { $tutorialModel = null; }
+
+$scoreBySlug = [];
+foreach ($subjectScores as $row) {
+    $scoreBySlug[(string)($row['slug'] ?? '')] = $row;
+}
+
+$corrections = [];
+foreach ($session['questions'] as $slug => $questions) {
+    $name    = (string)($questions[0]['subject_name'] ?? $slug);
+    $keyword = (stripos($name, 'english') !== false) ? 'English' : $name;
+
+    $materials = [];
+    $tutorials = [];
+    if ($materialModel) {
+        try { $materials = $materialModel->searchMaterials($keyword, null, null, null, null, 3, 0, 'approved'); } catch (Throwable $e) { $materials = []; }
+    }
+    if ($tutorialModel) {
+        try { $tutorials = $tutorialModel->searchTutorials($keyword, null, null, 3, 0); } catch (Throwable $e) { $tutorials = []; }
+    }
+
+    $row = $scoreBySlug[$slug] ?? [];
+    $corrections[] = [
+        'slug'      => (string)$slug,
+        'name'      => $name,
+        'questions' => $questions,
+        'score'     => (float)($row['score'] ?? 0),
+        'correct'   => (int)($row['correct'] ?? 0),
+        'count'     => count($questions),
+        'materials' => $materials,
+        'tutorials' => $tutorials,
+        'pastUrl'   => SITE_URL . '/study.php?exam=' . urlencode($session['exam']) . '&subject=' . urlencode((string)$slug),
+    ];
+}
+
+// Which subject the student asked to see first.
+$activeIndex = 0;
+$wantedSubject = trim((string)($_GET['subject'] ?? ''));
+if ($wantedSubject !== '') {
+    foreach ($corrections as $idx => $row) {
+        if ($row['slug'] === $wantedSubject) { $activeIndex = $idx; break; }
+    }
+}
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -221,6 +278,129 @@ body { background-color: #f8fafc; }
 }
 .btn-result-secondary:hover { border-color: #10b981; color: #10b981; transform: translateY(-3px); }
 
+/* ========================================= */
+/* THE COURSE THE EXAM WAS TAKEN FOR         */
+/* ========================================= */
+.result-hero-course {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+    margin-top: 1.25rem; padding: 0.8rem 1.1rem;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 14px;
+    color: #f8fafc; font-size: 0.95rem;
+}
+.result-hero-course i { color: #fbbf24; }
+.result-hero-course strong { font-weight: 900; color: #fff; }
+.result-hero-course .rhc-mark { margin-left: auto; font-weight: 800; }
+.result-hero-course .rhc-sep { opacity: 0.5; }
+
+/* ========================================= */
+/* PERFORMANCE ANALYTICS, IN THE GREEN CARD  */
+/* ========================================= */
+.analytics-toggle {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; width: 100%;
+    margin-top: 1.25rem; padding: 0.75rem 1.1rem;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 14px;
+    color: #fff; font-weight: 700; font-size: 0.95rem;
+    cursor: pointer; text-align: left;
+    transition: background 0.2s ease;
+}
+.analytics-toggle:hover { background: rgba(255,255,255,0.2); }
+.analytics-toggle .analytics-caret { margin-left: auto; transition: transform 0.25s ease; }
+.analytics-toggle[aria-expanded="true"] .analytics-caret { transform: rotate(180deg); }
+.analytics-body { position: relative; z-index: 1; margin-top: 0.9rem; }
+.analytics-body .analytics-highlight { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.analytics-body .analytics-card { background: rgba(255,255,255,0.94); }
+.analytics-body .analytics-value { color: #0f172a; }
+.analytics-body .analytics-label { color: #64748b; }
+.analytics-body .analytics-pct { color: #475569; }
+.analytics-body .analytics-card.strongest i { color: #10b981; }
+.analytics-body .analytics-card.weakest i { color: #ef4444; }
+@media (max-width: 576px) {
+    .analytics-body .analytics-highlight { grid-template-columns: 1fr; }
+}
+
+/* ========================================= */
+/* THE CORRECTION TABS                      */
+/* ========================================= */
+.correction-tabs-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    background: rgba(248,250,252,0.97);
+    backdrop-filter: blur(8px);
+    border-radius: 14px;
+    padding: 0.5rem 0.25rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.07);
+}
+.correction-tabs {
+    display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: thin;
+}
+.correction-tabs::-webkit-scrollbar { height: 4px; }
+.correction-tabs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+.correction-tab {
+    border: 2px solid #e2e8f0; background: #fff; color: #64748b;
+    border-radius: 10px; padding: 0.45rem 0.8rem; font-weight: 700; font-size: 0.82rem;
+    white-space: nowrap; transition: all 0.2s ease; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+}
+.correction-tab .ct-score {
+    background: #f1f5f9; color: #475569; border-radius: 50px;
+    padding: 0.05rem 0.45rem; font-size: 0.72rem;
+}
+.correction-tab:hover { border-color: #cbd5e1; color: #334155; }
+.correction-tab.active { border-color: #10b981 !important; background: #f0fdf4 !important; color: #059669 !important; }
+.correction-tab.active .ct-score { background: #d1fae5; color: #047857; }
+.correction-panel { display: none; }
+.correction-panel.active { display: block; }
+
+/* the button that takes the student to the next subject */
+.btn-next-subject {
+    display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+    width: 100%; margin-top: 1.5rem; padding: 0.9rem 1.25rem;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border: none; border-radius: 50px; color: #fff; font-weight: 800; font-size: 0.95rem;
+    box-shadow: 0 6px 20px rgba(16,185,129,0.3);
+    transition: all 0.25s ease;
+}
+.btn-next-subject:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(16,185,129,0.4); color: #fff; }
+.btn-next-subject i:last-child { margin-left: auto; }
+
+/* ========================================= */
+/* WHAT TO STUDY NEXT                       */
+/* ========================================= */
+.recommend-block { margin-top: 1.5rem; }
+.recommend-block-title { font-size: 1.05rem; font-weight: 800; color: #334155; margin-bottom: 0.85rem; }
+.recommend-grid { display: flex; flex-direction: column; gap: 0.6rem; }
+.recommend-card {
+    display: flex; align-items: center; gap: 0.9rem;
+    padding: 0.85rem 1.1rem; background: #f8fafc;
+    border: 1px solid #e2e8f0; border-radius: 14px;
+    text-decoration: none; color: inherit; transition: all 0.2s ease;
+}
+.recommend-card:hover { background: #f0fdf4; border-color: #10b981; transform: translateX(4px); color: inherit; text-decoration: none; }
+.recommend-card-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 1.05rem;
+}
+.recommend-card-icon.material { background: #fef2f2; color: #ef4444; }
+.recommend-card-icon.tutorial { background: #eff6ff; color: #3b82f6; }
+.recommend-card-icon.past { background: #f0fdf4; color: #10b981; }
+.recommend-card-body { flex: 1; min-width: 0; }
+.recommend-card-title { font-weight: 700; font-size: 0.92rem; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recommend-card-meta { font-size: 0.78rem; color: #94a3b8; margin-top: 0.2rem; }
+.recommend-card-action { color: #cbd5e1; font-size: 0.9rem; flex-shrink: 0; }
+.recommend-card:hover .recommend-card-action { color: #10b981; }
+@media (max-width: 768px) {
+    .recommend-card-title { white-space: normal; }
+}
+
 @media (max-width: 768px) {
     .result-hero-inner { flex-direction: column; text-align: center; }
     .result-hero-icon { font-size: 2.5rem; }
@@ -229,6 +409,7 @@ body { background-color: #f8fafc; }
     .analytics-highlight { grid-template-columns: 1fr; }
     .result-hero { padding: 1.75rem 1.25rem; }
     .result-item { padding: 1.15rem; }
+    .result-hero-course .rhc-mark { margin-left: 0; width: 100%; }
 }
 </style>
 
@@ -302,13 +483,70 @@ body { background-color: #f8fafc; }
                         </span>
                     </div>
                 </div>
+
+                <?php if ($courseName !== ''): ?>
+                    <div class="result-hero-course">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>Taken for <strong><?php echo htmlspecialchars($courseName); ?></strong></span>
+                        <span class="rhc-sep">|</span>
+                        <span class="rhc-mark">Total mark: <?php echo htmlspecialchars((string)(int)$totalScore); ?>/<?php echo $maxScore; ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($strongest && $weakest): ?>
+                    <button class="analytics-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#perfAnalytics"
+                            aria-expanded="false" aria-controls="perfAnalytics">
+                        <i class="fas fa-chart-pie me-2"></i> Performance Analytics
+                        <i class="fas fa-chevron-down analytics-caret"></i>
+                    </button>
+                    <div class="collapse analytics-body" id="perfAnalytics">
+                        <div class="analytics-highlight">
+                            <div class="analytics-card strongest">
+                                <i class="fas fa-arrow-trend-up"></i>
+                                <div>
+                                    <div class="analytics-label">Strongest</div>
+                                    <div class="analytics-value"><?php echo htmlspecialchars($strongest['name']); ?></div>
+                                    <div class="analytics-pct"><?php echo htmlspecialchars((string)$strongest['score']); ?>/100</div>
+                                </div>
+                            </div>
+                            <div class="analytics-card weakest">
+                                <i class="fas fa-arrow-trend-down"></i>
+                                <div>
+                                    <div class="analytics-label">Needs work</div>
+                                    <div class="analytics-value"><?php echo htmlspecialchars($weakest['name']); ?></div>
+                                    <div class="analytics-pct"><?php echo htmlspecialchars((string)$weakest['score']); ?>/100</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
-            <?php foreach ($session['questions'] as $slug => $questions): ?>
-                <div class="result-answers-section">
-                    <h3 class="result-section-title">
-                        <i class="fas fa-book me-2 text-success"></i><?php echo htmlspecialchars($questions[0]['subject_name']); ?>
-                    </h3>
+            <!-- the corrections, one tab for every subject -->
+            <div class="correction-tabs-bar" id="correctionTabsBar">
+                <div class="correction-tabs" role="tablist" aria-label="Subjects">
+                    <?php foreach ($corrections as $i => $row): ?>
+                        <button type="button" class="correction-tab<?php echo $i === $activeIndex ? ' active' : ''; ?>"
+                                data-panel="panel-<?php echo (int)$i; ?>" role="tab"
+                                aria-selected="<?php echo $i === $activeIndex ? 'true' : 'false'; ?>">
+                            <?php echo htmlspecialchars($row['name']); ?>
+                            <span class="ct-score"><?php echo htmlspecialchars((string)$row['score']); ?>/100</span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <?php foreach ($corrections as $i => $row):
+                $questions = $row['questions'];
+            ?>
+                <div class="correction-panel<?php echo $i === $activeIndex ? ' active' : ''; ?>" id="panel-<?php echo (int)$i; ?>" role="tabpanel">
+                    <div class="result-answers-section">
+                        <h3 class="result-section-title">
+                            <i class="fas fa-book me-2 text-success"></i><?php echo htmlspecialchars($row['name']); ?>
+                            <span style="font-size:0.8rem;color:#64748b;font-weight:700;margin-left:.6rem;">
+                                <?php echo (int)$row['correct']; ?> correct of <?php echo (int)$row['count']; ?> &middot; <?php echo htmlspecialchars((string)$row['score']); ?>/100
+                            </span>
+                        </h3>
 
                     <?php foreach ($questions as $question):
                         $given = strtoupper(trim((string)($question['answer_given'] ?? '')));
@@ -382,6 +620,59 @@ body { background-color: #f8fafc; }
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
+                    </div>
+
+                    <?php // what to study next for this subject ?>
+                    <div class="recommend-block">
+                        <h4 class="recommend-block-title"><i class="fas fa-lightbulb me-2 text-warning"></i>What to study next &mdash; <?php echo htmlspecialchars($row['name']); ?></h4>
+                        <div class="recommend-grid">
+                            <a href="<?php echo htmlspecialchars($row['pastUrl']); ?>" class="recommend-card">
+                                <div class="recommend-card-icon past"><i class="fas fa-book-open"></i></div>
+                                <div class="recommend-card-body">
+                                    <div class="recommend-card-title"><?php echo htmlspecialchars($row['name']); ?> past questions</div>
+                                    <div class="recommend-card-meta">Practise the real questions the school gave</div>
+                                </div>
+                                <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                            </a>
+
+                            <?php foreach ($row['materials'] as $mat): ?>
+                                <a href="<?php echo SITE_URL; ?>/material.php?id=<?php echo (int)$mat['id']; ?>" class="recommend-card">
+                                    <div class="recommend-card-icon material"><i class="fas fa-file-pdf"></i></div>
+                                    <div class="recommend-card-body">
+                                        <div class="recommend-card-title"><?php echo htmlspecialchars($mat['title']); ?></div>
+                                        <div class="recommend-card-meta">
+                                            <?php if (!empty($mat['category_name'])): ?>
+                                                <span><i class="fas fa-folder me-1"></i><?php echo htmlspecialchars($mat['category_name']); ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                                </a>
+                            <?php endforeach; ?>
+
+                            <?php foreach ($row['tutorials'] as $tut): ?>
+                                <a href="<?php echo SITE_URL; ?>/tutorial.php?id=<?php echo (int)$tut['id']; ?>" class="recommend-card">
+                                    <div class="recommend-card-icon tutorial"><i class="fas fa-play"></i></div>
+                                    <div class="recommend-card-body">
+                                        <div class="recommend-card-title"><?php echo htmlspecialchars($tut['title']); ?></div>
+                                        <div class="recommend-card-meta">
+                                            <?php if (!empty($tut['level'])): ?>
+                                                <span><i class="fas fa-signal me-1"></i><?php echo htmlspecialchars($tut['level']); ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="recommend-card-action"><i class="fas fa-chevron-right"></i></div>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <?php if ($i < count($corrections) - 1): ?>
+                        <button type="button" class="btn-next-subject" data-next="panel-<?php echo (int)$i + 1; ?>">
+                            <span>View Next Subject Corrections</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
 
@@ -398,32 +689,8 @@ body { background-color: #f8fafc; }
             </div>
         </div>
 
-        <div class="col-lg-4 d-none d-lg-block">
+        <div class="col-lg-4">
             <div class="result-sidebar">
-                <?php if ($strongest && $weakest): ?>
-                    <div class="result-sidebar-section">
-                        <h4 class="result-sidebar-title"><i class="fas fa-chart-pie me-2"></i>Performance Analytics</h4>
-                        <div class="analytics-highlight">
-                            <div class="analytics-card strongest">
-                                <i class="fas fa-arrow-trend-up"></i>
-                                <div>
-                                    <div class="analytics-label">Strongest</div>
-                                    <div class="analytics-value"><?php echo htmlspecialchars($strongest['name']); ?></div>
-                                    <div class="analytics-pct"><?php echo htmlspecialchars((string)$strongest['score']); ?>/100</div>
-                                </div>
-                            </div>
-                            <div class="analytics-card weakest">
-                                <i class="fas fa-arrow-trend-down"></i>
-                                <div>
-                                    <div class="analytics-label">Needs work</div>
-                                    <div class="analytics-value"><?php echo htmlspecialchars($weakest['name']); ?></div>
-                                    <div class="analytics-pct"><?php echo htmlspecialchars((string)$weakest['score']); ?>/100</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
                 <div class="result-sidebar-section">
                     <h4 class="result-sidebar-title"><i class="fas fa-layer-group me-2"></i>Subject by subject</h4>
                     <?php foreach ($subjectScores as $subject): ?>
@@ -433,25 +700,63 @@ body { background-color: #f8fafc; }
                         </div>
                     <?php endforeach; ?>
                 </div>
-
-                <div class="result-sidebar-section">
-                    <h4 class="result-sidebar-title"><i class="fas fa-info-circle me-2"></i>This paper</h4>
-                    <div class="sidebar-row">
-                        <span>Examination</span><b><?php echo htmlspecialchars($session['exam']); ?></b>
-                    </div>
-                    <div class="sidebar-row">
-                        <span>Questions</span><b><?php echo number_format($totalQuestions); ?></b>
-                    </div>
-                    <div class="sidebar-row">
-                        <span>Time allowed</span><b><?php echo (int)$session['total_minutes']; ?> min</b>
-                    </div>
-                    <div class="sidebar-row">
-                        <span>Marked out of</span><b><?php echo $maxScore; ?></b>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.correction-tab'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('.correction-panel'));
+    var bar = document.getElementById('correctionTabsBar');
+
+    function show(id, scroll) {
+        tabs.forEach(function (tab) {
+            var on = tab.getAttribute('data-panel') === id;
+            tab.classList.toggle('active', on);
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panels.forEach(function (panel) {
+            panel.classList.toggle('active', panel.id === id);
+        });
+        if (scroll && bar) {
+            var top = bar.getBoundingClientRect().top + window.pageYOffset - stickyTop() - 8;
+            window.scrollTo({top: top, behavior: 'smooth'});
+        }
+    }
+
+    // The tab bar sits under the site navigation, so it has to know how tall
+    // that navigation is.
+    function stickyTop() {
+        var nav = document.querySelector('.navbar');
+        return nav ? nav.getBoundingClientRect().height : 0;
+    }
+    function placeBar() {
+        if (bar) bar.style.top = stickyTop() + 'px';
+    }
+    placeBar();
+    window.addEventListener('resize', placeBar);
+    window.addEventListener('load', placeBar);
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            show(tab.getAttribute('data-panel'), false);
+        });
+    });
+
+    // "View Next Subject Corrections" takes the student to the next subject.
+    document.querySelectorAll('.btn-next-subject').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-next');
+            show(id, true);
+            var nextTab = document.querySelector('.correction-tab[data-panel="' + id + '"]');
+            if (nextTab && nextTab.scrollIntoView) {
+                nextTab.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'});
+            }
+        });
+    });
+})();
+</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

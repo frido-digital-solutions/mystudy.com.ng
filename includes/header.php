@@ -232,6 +232,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
 </head>
 <body>
     <!-- Navigation -->
+    <?php if (empty($GLOBALS["msb_exam_mode"])): ?>
     <nav class="navbar navbar-expand-lg sticky-top">
         <div class="container">
             <a class="navbar-brand" href="<?php echo SITE_URL; ?>/">
@@ -362,6 +363,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
             </div>
         </div>
     </nav>
+    <?php endif; ?>
 
     <!-- Notification Modal -->
     <?php if (is_logged_in() && isset($recentNotifs)): ?>

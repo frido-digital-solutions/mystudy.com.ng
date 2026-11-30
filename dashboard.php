@@ -60,6 +60,23 @@ $gamification = new Gamification($pdo);
 $gamStats = $gamification->getUserStats($userId);
 $motivationalMsg = $gamification->getMotivationalMessage($userId);
 
+// --- CBT exams the student has sat ---
+//
+// The results are kept twice when an exam was taken for a course: once for
+// the course as a whole and once for every subject. That is what lets the
+// dashboard show the student's exams in two ways.
+require_once __DIR__ . '/includes/cbt.php';
+$cbtCourseResults = [];
+$cbtSubjectResults = [];
+try {
+    $cbt = new Cbt($pdo);
+    $cbtCourseResults = $cbt->resultsForUser($userId, 'course', 10);
+    $cbtSubjectResults = $cbt->resultsForUser($userId, 'subject', 12);
+} catch (Throwable $e) {
+    $cbtCourseResults = [];
+    $cbtSubjectResults = [];
+}
+
 // --- Pending Reward Claims ---
 // Find 'challenge_winner' notifications where no reward_claim exists yet
 $stmtPending = $pdo->prepare("
@@ -471,6 +488,88 @@ include 'includes/header.php';
                             </li>
                         <?php endif; ?>
                     </ul>
+                </div>
+
+                <!-- CBT Exams -->
+                <div class="dash-card" style="height: auto; margin-top: 1.5rem;">
+                    <div class="section-header">
+                        <h4 class="section-title"><i class="fas fa-clipboard-check me-2"></i>Your CBT Exams</h4>
+                        <a href="<?php echo SITE_URL; ?>/cbt.php" class="btn btn-sm btn-link text-decoration-none">Take an exam</a>
+                    </div>
+
+                    <?php if (empty($cbtCourseResults) && empty($cbtSubjectResults)): ?>
+                        <div class="activity-item">
+                            <div class="activity-icon"><i class="fas fa-rocket"></i></div>
+                            <div class="activity-content">
+                                <h6>No timed exam yet</h6>
+                                <p>Sit a full CBT paper built from real past questions and your score will appear here.</p>
+                                <a href="<?php echo SITE_URL; ?>/cbt.php" class="btn btn-sm btn-success mt-2">Start an exam</a>
+                            </div>
+                        </div>
+                    <?php else: ?>
+
+                        <?php if (!empty($cbtCourseResults)): ?>
+                            <h6 class="section-title" style="font-size:.95rem;margin-bottom:.5rem;">
+                                <i class="fas fa-graduation-cap me-2 text-success"></i>Exams taken for a course
+                            </h6>
+                            <ul class="activity-list" style="max-height: 320px; overflow-y: auto; margin-bottom: 1.25rem;">
+                                <?php foreach ($cbtCourseResults as $row):
+                                    $pct = ((float)$row['max_score']) > 0
+                                        ? round((float)$row['score'] / (float)$row['max_score'] * 100)
+                                        : 0;
+                                ?>
+                                    <li class="activity-item">
+                                        <a href="<?php echo SITE_URL; ?>/cbt_result.php?session=<?php echo (int)$row['session_id']; ?>" class="d-flex gap-3 text-decoration-none w-100">
+                                            <div class="activity-icon"><i class="fas fa-graduation-cap"></i></div>
+                                            <div class="activity-content">
+                                                <h6><?php echo htmlspecialchars($row['course_name'] ?: 'Course exam'); ?></h6>
+                                                <p>
+                                                    <?php echo htmlspecialchars($row['exam']); ?> CBT &middot;
+                                                    Scored <?php echo htmlspecialchars((string)(int)$row['score']); ?>/<?php echo htmlspecialchars((string)(int)$row['max_score']); ?>
+                                                    (<?php echo $pct; ?>%)
+                                                </p>
+                                                <span class="activity-time"><?php echo date('M j, Y', strtotime($row['created_at'])); ?></span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+
+                        <?php if (!empty($cbtSubjectResults)): ?>
+                            <h6 class="section-title" style="font-size:.95rem;margin-bottom:.5rem;">
+                                <i class="fas fa-book me-2 text-success"></i>Exams taken for a subject
+                            </h6>
+                            <ul class="activity-list" style="max-height: 320px; overflow-y: auto;">
+                                <?php foreach ($cbtSubjectResults as $row):
+                                    $pct = ((float)$row['max_score']) > 0
+                                        ? round((float)$row['score'] / (float)$row['max_score'] * 100)
+                                        : 0;
+                                ?>
+                                    <li class="activity-item">
+                                        <a href="<?php echo SITE_URL; ?>/cbt_result.php?session=<?php echo (int)$row['session_id']; ?>&amp;subject=<?php echo urlencode((string)$row['subject_slug']); ?>" class="d-flex gap-3 text-decoration-none w-100">
+                                            <div class="activity-icon"><i class="fas fa-book"></i></div>
+                                            <div class="activity-content">
+                                                <h6><?php echo htmlspecialchars($row['subject_name']); ?></h6>
+                                                <p>
+                                                    <?php echo htmlspecialchars($row['exam']); ?> CBT &middot;
+                                                    Scored <?php echo htmlspecialchars((string)(int)$row['score']); ?>/<?php echo htmlspecialchars((string)(int)$row['max_score']); ?>
+                                                    (<?php echo $pct; ?>%)
+                                                </p>
+                                                <span class="activity-time">
+                                                    <?php echo date('M j, Y', strtotime($row['created_at'])); ?>
+                                                    <?php if (!empty($row['course_name'])): ?>
+                                                        &middot; <?php echo htmlspecialchars($row['course_name']); ?>
+                                                    <?php endif; ?>
+                                                </span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

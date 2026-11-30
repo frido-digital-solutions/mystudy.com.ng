@@ -262,22 +262,24 @@ class Cbt
     /**
      * Create the session and draw its questions.
      */
-    public function createSession(int $userId, string $exam, string $title, string $mode, int $year, array $plan, int $perSubject, int $minutes): int
+    public function createSession(int $userId, string $exam, string $title, string $mode, int $year, array $plan, int $perSubject, int $minutes, string $courseKey = '', string $courseName = ''): int
     {
         $this->pdo->beginTransaction();
         try {
             $stmt = $this->pdo->prepare("
                 INSERT INTO cbt_sessions
-                    (user_id, exam, title, mode, exam_year, subjects_json,
+                    (user_id, exam, title, mode, course_key, course_name, exam_year, subjects_json,
                      questions_per_subject, minutes_per_subject, total_questions,
                      total_minutes, status, started_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'started', NOW())
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'started', NOW())
             ");
             $stmt->execute([
                 $userId,
                 $exam,
                 $title,
                 $mode,
+                $courseKey !== '' ? $courseKey : null,
+                $courseName !== '' ? $courseName : null,
                 $year,
                 json_encode($plan['subjects']),
                 $perSubject,
@@ -368,45 +370,142 @@ class Cbt
     {
         $session = $this->session($sessionId, $userId);
         if (!$session) return null;
-        if ($session['status'] === 'submitted') {
-            return json_decode((string)$session['scores_json'], true);
-        }
 
         $subjects = [];
         $totalCorrect = 0;
         $totalQuestions = 0;
+        $totalWrong = 0;
+        $totalBlank = 0;
 
         foreach ($session['questions'] as $slug => $questions) {
             $correct = 0;
+            $answered = 0;
             foreach ($questions as $question) {
                 $given = strtoupper(trim((string)($question['answer_given'] ?? '')));
-                if ($given !== '' && $given === strtoupper((string)$question['correct_option'])) $correct++;
+                if ($given === '') continue;
+                $answered++;
+                if ($given === strtoupper((string)$question['correct_option'])) $correct++;
             }
             $count = count($questions);
+            $wrong = max(0, $answered - $correct);
+            $blank = max(0, $count - $answered);
             $score = $count > 0 ? round($correct / $count * 100, 1) : 0.0;
             $subjects[] = [
                 'slug'     => $slug,
                 'name'     => $questions[0]['subject_name'] ?? $slug,
                 'correct'  => $correct,
+                'wrong'    => $wrong,
+                'blank'    => $blank,
                 'questions'=> $count,
                 'score'    => $score,
             ];
             $totalCorrect += $correct;
             $totalQuestions += $count;
+            $totalWrong += $wrong;
+            $totalBlank += $blank;
         }
 
         $scores = [
             'subjects'       => $subjects,
             'total_correct'  => $totalCorrect,
+            'total_wrong'    => $totalWrong,
+            'total_blank'    => $totalBlank,
             'total_questions'=> $totalQuestions,
             'total_score'    => $totalQuestions > 0 ? round($totalCorrect / $totalQuestions * 100 * count($subjects), 1) : 0.0,
             'max_score'      => count($subjects) * 100,
             'submitted_at'   => date('Y-m-d H:i:s'),
         ];
 
-        $stmt = $this->pdo->prepare("UPDATE cbt_sessions SET status = 'submitted', submitted_at = NOW(), scores_json = ? WHERE id = ?");
-        $stmt->execute([json_encode($scores), $sessionId]);
+        if ($session['status'] !== 'submitted') {
+            $stmt = $this->pdo->prepare("UPDATE cbt_sessions SET status = 'submitted', submitted_at = NOW(), scores_json = ? WHERE id = ?");
+            $stmt->execute([json_encode($scores), $sessionId]);
+        }
+
+        // The result is filed away: once for the course the exam was taken
+        // for, and once for every subject the student sat.
+        $this->recordResults($session, $scores, $subjects);
+
         return $scores;
+    }
+
+    /**
+     * File the result of a sitting away.
+     *
+     * A course exam is kept twice: once as the result of the course as a
+     * whole, and once for each of its subjects. An exam that was not taken
+     * for a course is only kept for its subjects. That is what lets the
+     * dashboard show the student's exams in two ways.
+     */
+    private function recordResults(array $session, array $scores, array $subjects): void
+    {
+        $sessionId = (int)$session['id'];
+        $userId    = (int)$session['user_id'];
+        $exam      = (string)$session['exam'];
+        $year      = (int)$session['exam_year'];
+        $courseKey = trim((string)($session['course_key'] ?? ''));
+        $courseName= trim((string)($session['course_name'] ?? ''));
+
+        // A sitting is filed once: the rows of this session are rebuilt, so
+        // marking the same sitting again never doubles a result.
+        $this->pdo->prepare("DELETE FROM cbt_results WHERE session_id = ?")->execute([$sessionId]);
+
+        $insert = $this->pdo->prepare("
+            INSERT INTO cbt_results
+                (user_id, session_id, exam, exam_year, course_key, course_name,
+                 subject_slug, subject_name, score, max_score,
+                 correct_count, wrong_count, blank_count, question_count)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+
+        // The course the whole exam was taken for.
+        if ($courseKey !== '') {
+            $insert->execute([
+                $userId, $sessionId, $exam, $year, $courseKey, $courseName,
+                null, null,
+                (float)$scores['total_score'], (float)$scores['max_score'],
+                (int)$scores['total_correct'], (int)$scores['total_wrong'],
+                (int)$scores['total_blank'], (int)$scores['total_questions'],
+            ]);
+        }
+
+        // Every subject of the sitting, on its own.
+        foreach ($subjects as $subject) {
+            $insert->execute([
+                $userId, $sessionId, $exam, $year,
+                $courseKey !== '' ? $courseKey : null,
+                $courseName !== '' ? $courseName : null,
+                (string)$subject['slug'], (string)$subject['name'],
+                (float)$subject['score'], 100.0,
+                (int)$subject['correct'], (int)$subject['wrong'],
+                (int)$subject['blank'], (int)$subject['questions'],
+            ]);
+        }
+    }
+
+    /**
+     * The results a student has collected.
+     *
+     * 'course' gives the exams taken for a course, 'subject' the ones taken
+     * for a subject.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function resultsForUser(int $userId, string $type = 'subject', int $limit = 20): array
+    {
+        if ($type === 'course') {
+            $sql = "SELECT * FROM cbt_results
+                     WHERE user_id = ? AND course_key IS NOT NULL AND course_key <> '' AND subject_slug IS NULL
+                     ORDER BY created_at DESC, id DESC LIMIT ?";
+        } else {
+            $sql = "SELECT * FROM cbt_results
+                     WHERE user_id = ? AND subject_slug IS NOT NULL
+                     ORDER BY created_at DESC, id DESC LIMIT ?";
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->bindValue(1, $userId, PDO::PARAM_INT);
+        $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
     }
 
     /** The minutes left in a sitting. */

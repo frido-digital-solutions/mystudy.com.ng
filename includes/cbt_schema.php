@@ -56,4 +56,48 @@ function msb_ensure_cbt_tables(PDO $pdo): void
     } catch (Throwable $e) {
         // The column is already there.
     }
+
+    // The course the sitting was taken for, so the result can be filed under it.
+    try {
+        $pdo->exec("ALTER TABLE cbt_sessions ADD COLUMN course_key VARCHAR(120) NULL AFTER mode");
+    } catch (Throwable $e) {
+        // The column is already there.
+    }
+    try {
+        $pdo->exec("ALTER TABLE cbt_sessions ADD COLUMN course_name VARCHAR(160) NULL AFTER course_key");
+    } catch (Throwable $e) {
+        // The column is already there.
+    }
+
+    // The results of the exams a student has sat.
+    //
+    // A result is kept twice when the exam was taken for a course: once for
+    // the course as a whole, and once for every subject the course is
+    // examined with. That is what lets the dashboard show the student's exams
+    // in two ways: the ones taken for a course, and the ones taken for a
+    // subject.
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS cbt_results (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            session_id INT NOT NULL,
+            exam VARCHAR(10) NOT NULL,
+            exam_year SMALLINT NOT NULL DEFAULT 0,
+            course_key VARCHAR(120) NULL,
+            course_name VARCHAR(160) NULL,
+            subject_slug VARCHAR(120) NULL,
+            subject_name VARCHAR(160) NULL,
+            score DECIMAL(6,2) NOT NULL DEFAULT 0,
+            max_score DECIMAL(6,2) NOT NULL DEFAULT 0,
+            correct_count INT NOT NULL DEFAULT 0,
+            wrong_count INT NOT NULL DEFAULT 0,
+            blank_count INT NOT NULL DEFAULT 0,
+            question_count INT NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_cbtr_user (user_id),
+            INDEX idx_cbtr_course (user_id, course_key),
+            INDEX idx_cbtr_subject (user_id, subject_slug),
+            INDEX idx_cbtr_session (session_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
 }
