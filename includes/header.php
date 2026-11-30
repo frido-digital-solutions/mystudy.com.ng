@@ -147,14 +147,21 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
         /* ========================================= */
         /* The top bar is two slim rows: the name of the site on the first,
            and the tools of the student on the second, kept to the right. */
-        .msb-topbar{padding:.45rem 0 .35rem}
-        .navbar.msb-topbar > .container{flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:0}
-        .msb-topbar-row1{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-        .msb-topbar-row2{display:flex;align-items:center;justify-content:flex-end;gap:.15rem;margin-top:.15rem}
-        .msb-topbar-row1 .navbar-brand{font-size:1.15rem}
-        .msb-topbar-row1 .navbar-brand img{height:28px;max-width:140px}
-        .msb-topbar-tools{display:flex;align-items:center;gap:.15rem}
+        .msb-topbar{padding:.4rem 0}
+        .navbar.msb-topbar > .container{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:0}
+        .msb-topbar-row1{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-width:0}
+        .msb-topbar-row1 .navbar-brand{font-size:1.12rem;margin-right:auto;white-space:nowrap}
+        .msb-topbar-row1 .navbar-brand img{height:26px;max-width:130px}
+        .msb-topbar-tools{display:flex;align-items:center;gap:.1rem;flex-shrink:0;flex-wrap:nowrap}
         .msb-guest-actions{display:flex;align-items:center;gap:.5rem}
+        @media(max-width:480px){
+            .msb-topbar-row1 .navbar-brand{font-size:.95rem}
+            .msb-topbar-icon{width:34px;height:34px;font-size:1rem}
+            .msb-user-btn img{width:28px;height:28px}
+        }
+        @media(max-width:340px){
+            .msb-brand-name{display:none}
+        }
         .msb-topbar-icon{
             width:40px;height:40px;border-radius:50%;
             display:inline-flex;align-items:center;justify-content:center;
@@ -338,27 +345,23 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
     <?php if (empty($GLOBALS["msb_exam_mode"])): ?>
     <nav class="navbar navbar-expand-lg sticky-top msb-topbar">
         <div class="container">
-            <!-- The first row holds the name of the site. -->
+            <!-- One row: the name of the site on the left, the tools of the
+                 student on the right, on every size of screen. -->
             <div class="msb-topbar-row1">
                 <a class="navbar-brand" href="<?php echo SITE_URL; ?>/">
                     <?php if (site_logo_url() !== ''): ?>
-                    <img src="<?php echo htmlspecialchars(site_logo_url()); ?>" alt="<?php echo htmlspecialchars(SITE_NAME); ?> logo" style="height:28px;width:auto;max-width:140px;object-fit:contain;">
+                    <img src="<?php echo htmlspecialchars(site_logo_url()); ?>" alt="<?php echo htmlspecialchars(SITE_NAME); ?> logo" style="height:26px;width:auto;max-width:130px;object-fit:contain;">
                     <?php else: ?>
                     <i class="fas fa-graduation-cap"></i>
                     <?php endif; ?>
-                    <?php echo SITE_NAME; ?>
+                    <span class="msb-brand-name"><?php echo SITE_NAME; ?></span>
                 </a>
                 <?php if (!is_logged_in()): ?>
                 <div class="msb-guest-actions">
                     <a href="<?php echo htmlspecialchars(msb_auth_url('login')); ?>" class="btn-login">Log in</a>
                     <a href="<?php echo htmlspecialchars(msb_auth_url('register')); ?>" class="btn-signup">Sign Up</a>
                 </div>
-                <?php endif; ?>
-            </div>
-
-            <?php if (is_logged_in()): ?>
-            <!-- The second row holds the tools of the student, on the right. -->
-            <div class="msb-topbar-row2">
+                <?php else: ?>
                 <div class="msb-topbar-tools">
                 <?php
                     require_once __DIR__ . '/../models/Notification.php';
@@ -381,7 +384,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
 
                     <!-- Messages -->
                     <a href="<?php echo SITE_URL; ?>/messages.php" class="msb-topbar-icon position-relative" title="Messages" aria-label="Messages<?php echo $unreadMsgCount > 0 ? ' (' . $unreadMsgCount . ' unread)' : ''; ?>" id="navChatBtnDesktop">
-                        <i class="fas fa-comment-dots" aria-hidden="true"></i>
+                        <i class="fas fa-comment" aria-hidden="true"></i>
                         <?php if ($unreadMsgCount > 0): ?>
                         <span id="msgBadgeDesktop" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size:0.65rem;">
                             <?php echo $unreadMsgCount > 9 ? '9+' : $unreadMsgCount; ?>
@@ -399,7 +402,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/dashboard.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user"></i> My Profile</a></li>
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/battle_arena.php"><i class="fas fa-khanda"></i> Battle Arena</a></li>
-                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots"></i> Messages<?php if ($unreadMsgCount > 0): ?> <span class="badge bg-primary rounded-pill ms-1"><?php echo $unreadMsgCount; ?></span><?php endif; ?></a></li>
+                            <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment"></i> Messages<?php if ($unreadMsgCount > 0): ?> <span class="badge bg-primary rounded-pill ms-1"><?php echo $unreadMsgCount; ?></span><?php endif; ?></a></li>
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a></li>
                             <li><a class="dropdown-item" href="<?php echo SITE_URL; ?>/my_exams.php"><i class="fas fa-clipboard-check"></i> My Exams</a></li>
                             <?php if (has_role('admin')): ?>
@@ -416,8 +419,8 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                         <i class="fas fa-bars" aria-hidden="true"></i>
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
-            <?php endif; ?>
         </div>
     </nav>
 
@@ -489,7 +492,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                 <a class="msb-side-link<?php echo $msbPage === 'profile.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/profile.php"><i class="fas fa-user"></i> My Profile</a>
                 <a class="msb-side-link<?php echo $msbPage === 'my_quizzes.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/my_quizzes.php"><i class="fas fa-history"></i> My Quizzes</a>
                 <a class="msb-side-link<?php echo $msbPage === 'my_exams.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/my_exams.php"><i class="fas fa-award"></i> My Exams</a>
-                <a class="msb-side-link<?php echo $msbPage === 'messages.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment-dots"></i> Messages</a>
+                <a class="msb-side-link<?php echo $msbPage === 'messages.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/messages.php"><i class="fas fa-comment"></i> Messages</a>
                 <a class="msb-side-link<?php echo $msbPage === 'notifications.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/notifications.php"><i class="fas fa-bell"></i> Notifications</a>
                 <a class="msb-side-link<?php echo $msbPage === 'timetable.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/timetable.php"><i class="fas fa-calendar-alt"></i> My Timetable</a>
                 <a class="msb-side-link<?php echo $msbPage === 'settings.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/settings.php"><i class="fas fa-cog"></i> Settings</a>
