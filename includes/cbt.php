@@ -951,7 +951,28 @@ class Cbt
         return $rows;
     }
 
-    /** The minutes left in a sitting. */
+    /**
+     * The marks of a sitting, without loading its questions.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function sessionScores(int $sessionId, int $userId): ?array
+    {
+        $stmt = $this->pdo->prepare("SELECT scores_json, exam, course_name, xp_awarded, submitted_at FROM cbt_sessions WHERE id = ? AND user_id = ?");
+        $stmt->execute([$sessionId, $userId]);
+        $row = $stmt->fetch();
+        if (!$row) return null;
+        $scores = json_decode((string)$row['scores_json'], true);
+        if (!is_array($scores)) return null;
+        $scores['exam']       = (string)$row['exam'];
+        $scores['course_name']= (string)($row['course_name'] ?? '');
+        $scores['xp_awarded'] = (int)$row['xp_awarded'];
+        $scores['submitted_at']= $row['submitted_at'];
+        return $scores;
+    }
+
+    /**
+     * The minutes left in a sitting. */
     public function timeLeft(array $session): int
     {
         $start = strtotime((string)$session['started_at']);

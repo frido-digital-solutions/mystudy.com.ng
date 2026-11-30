@@ -50,12 +50,18 @@ if (empty($subjectRows)) {
 
 $questions = 0;
 $correct   = 0;
+$mark      = 0.0;
 foreach ($subjectRows as $row) {
     $questions += (int)$row['questions'];
     $correct   += (int)$row['correct'];
+    $mark      += (float)$row['score'];
 }
-$percent = $questions > 0 ? round($correct / $questions * 100, 1) : 0.0;
+// The mark of the exam, the way it is marked: every subject out of a hundred,
+// so a sitting of four subjects is out of 400.
+$max = count($subjectRows) * 100;
+$percent = $max > 0 ? round($mark / $max * 100, 1) : 0.0;
 $passed  = $percent >= $passMark;
+$markText = rtrim(rtrim(number_format($mark, 1, '.', ''), '0'), '.');
 
 $studentName = htmlspecialchars((string)($_SESSION['user_name'] ?? 'Student'));
 $examName    = htmlspecialchars((string)$session['exam']);
@@ -196,7 +202,8 @@ $page_title = 'CBT Certificate - ' . $examName;
                             taken for the course <b><?php echo htmlspecialchars($courseName); ?></b>
                         <?php endif; ?>
                         on <b><?php echo $dateTaken; ?></b>
-                        with an overall score of <b><?php echo htmlspecialchars((string)$percent); ?>%</b>,
+                        with an overall score of <b><?php echo htmlspecialchars((string)$percent); ?>%</b>
+                        (<?php echo $markText; ?>/<?php echo (int)$max; ?>),
                         answering <b><?php echo (int)$correct; ?></b> of <b><?php echo (int)$questions; ?></b> questions correctly.
                     </div>
 
@@ -208,7 +215,7 @@ $page_title = 'CBT Certificate - ' . $examName;
                             <?php foreach ($subjectRows as $row): ?>
                                 <tr>
                                     <td><?php echo htmlspecialchars((string)$row['name']); ?></td>
-                                    <td><?php echo htmlspecialchars((string)$row['score']); ?>/100</td>
+                                    <td><?php echo htmlspecialchars(rtrim(rtrim(number_format((float)$row['score'], 1, '.', ''), '0'), '.')); ?>/100</td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

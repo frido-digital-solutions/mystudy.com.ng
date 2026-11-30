@@ -57,7 +57,14 @@ foreach ($sittings as $sitting) {
         if ($top === null || (float)$subject['score'] > (float)$top['score']) $top = $subject;
         if ($low === null || (float)$subject['score'] < (float)$low['score']) $low = $subject;
     }
-    $percent = $questions > 0 ? round($correct / $questions * 100, 1) : 0.0;
+
+    // The mark of the sitting, the way the exam itself is marked: every
+    // subject is out of a hundred, so four subjects are out of 400.
+    $scores = $cbt->sessionScores($sessionId, $userId);
+    $mark = (float)($scores['total_score'] ?? 0);
+    $max  = (int)($scores['max_score'] ?? (count($subjectRows) * 100));
+    if ($max <= 0) $max = count($subjectRows) * 100;
+    $percent = $max > 0 ? round($mark / $max * 100, 1) : 0.0;
 
     $rows[] = [
         'session'  => $sessionId,
@@ -66,6 +73,8 @@ foreach ($sittings as $sitting) {
         'subjects' => $subjectRows,
         'top'      => $top,
         'low'      => $low,
+        'mark'     => $mark,
+        'max'      => $max,
         'percent'  => $percent,
         'questions'=> $questions,
         'correct'  => $correct,
@@ -79,7 +88,7 @@ $page_description = 'Every exam you have sat and how you are getting on.';
 ob_start();
 ?>
 <style>
-body.mx{background:#f8fafc}
+body.mx{background:#fff}
 
 .mx-hero{
     background:linear-gradient(135deg,#0f172a,#1e293b);padding:1.75rem 0 1.6rem;position:relative;overflow:hidden;
@@ -110,10 +119,22 @@ body.mx{background:#f8fafc}
 /* One clean card that holds everything */
 .mx-card{background:#fff;border-radius:18px;box-shadow:0 8px 28px rgba(15,23,42,.06);overflow:hidden}
 .mx-card + .mx-card{margin-top:1rem}
+/* The report sits flat on the page: white, like the background, no weight. */
+.mx-card.flat{background:#fff;box-shadow:none;border:1px solid #f1f5f9;border-radius:0}
+.mx-card.tint{background:#f8fafc;border:1px solid #e2e8f0;box-shadow:none}
 .mx-card-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.35rem;border-bottom:1px solid #f1f5f9;flex-wrap:wrap}
 .mx-card-title{font-size:1.02rem;font-weight:800;color:#0f172a;margin:0;letter-spacing:-.2px}
 .mx-card-title i{color:#10b981;margin-right:.45rem}
 .mx-card-body{padding:1.35rem}
+
+/* The two subjects always in a row, the points centred under them */
+.mx-report-row{display:flex;gap:2rem;flex-wrap:wrap}
+.mx-report-item{flex:1 1 240px;min-width:220px}
+.mx-report-label{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.mx-report-value{font-weight:800;color:#0f172a;margin-top:.2rem;display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}
+.mx-report-value span{color:#059669;font-weight:900}
+.mx-report-points{text-align:center;margin-top:1rem;padding-top:.9rem;border-top:1px solid #f1f5f9}
+.mx-report-points strong{display:block;font-size:1.05rem;color:#0f172a;margin-top:.15rem}
 
 /* The four numbers, in one line */
 .mx-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#f1f5f9;border-bottom:1px solid #f1f5f9}
@@ -135,6 +156,7 @@ body.mx{background:#f8fafc}
 .mx-subject .t{font-size:.6rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin-top:.1rem}
 .mx-subject .t.high{color:#059669}
 .mx-subject .t.low{color:#c2410c}
+.mx-subject .t-row{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-top:.2rem}
 .mx-subject .bar{height:5px;border-radius:999px;background:#f1f5f9;overflow:hidden;margin-top:.35rem}
 .mx-subject .bar i{display:block;height:100%;background:#10b981}
 .mx-subject .bar i.low{background:#f59e0b}
@@ -146,9 +168,10 @@ body.mx{background:#f8fafc}
 .mx-row-main{flex:1 1 320px;min-width:0}
 .mx-row-title{font-weight:800;color:#0f172a;font-size:.98rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .mx-row-meta{font-size:.8rem;color:#94a3b8;margin-top:.15rem}
-.mx-row-score{text-align:center;min-width:88px}
+.mx-row-score{text-align:center;min-width:96px}
 .mx-row-score b{display:block;font-size:1.5rem;font-weight:900;color:#059669;line-height:1}
-.mx-row-score span{font-size:.62rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8}
+.mx-row-score span{font-size:.7rem;color:#64748b;font-weight:700;display:block}
+.mx-row-score .mx-row-pass{font-size:.62rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8;margin-top:.1rem}
 .mx-row-score.fail b{color:#dc2626}
 .mx-row-actions{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
 
@@ -264,41 +287,43 @@ include __DIR__ . '/includes/header.php';
         <?php else: ?>
 
             <!-- The report, in one card -->
-            <div class="mx-card mb-3">
+            <div class="mx-card flat mb-3">
                 <div class="mx-stats">
                     <div class="mx-stat"><b><?php echo (int)$report['exams']; ?></b><span>Exams taken</span></div>
                     <div class="mx-stat green"><b><?php echo htmlspecialchars((string)$report['best']); ?>%</b><span>Highest score</span></div>
                     <div class="mx-stat amber"><b><?php echo htmlspecialchars((string)$report['lowest']); ?>%</b><span>Lowest score</span></div>
                     <div class="mx-stat blue"><b><?php echo htmlspecialchars((string)$report['average']); ?>%</b><span>Average score</span></div>
                 </div>
-                <div class="mx-card-body d-flex flex-wrap gap-4">
-                    <?php if (!empty($report['strongest'])): ?>
-                        <div style="flex:1 1 220px;min-width:200px;">
-                            <div class="mx-card-title" style="font-size:.8rem;color:#059669;"><i class="fas fa-arrow-trend-up"></i> Best subject</div>
-                            <div style="font-weight:800;color:#0f172a;margin-top:.2rem;">
-                                <?php echo htmlspecialchars($report['strongest']['subject_name']); ?>
-                                <span style="color:#059669;"><?php echo htmlspecialchars((string)$report['strongest']['average']); ?>%</span>
+                <div class="mx-card-body">
+                    <div class="mx-report-row">
+                        <?php if (!empty($report['strongest'])): ?>
+                            <div class="mx-report-item">
+                                <div class="mx-report-label" style="color:#059669;"><i class="fas fa-arrow-trend-up"></i> Best subject</div>
+                                <div class="mx-report-value">
+                                    <?php echo htmlspecialchars($report['strongest']['subject_name']); ?>
+                                    <span><?php echo htmlspecialchars((string)$report['strongest']['average']); ?>%</span>
+                                </div>
                             </div>
-                        </div>
-                    <?php endif; ?>
-                    <?php if (!empty($report['weakest'])): ?>
-                        <div style="flex:1 1 220px;min-width:200px;">
-                            <div class="mx-card-title" style="font-size:.8rem;color:#c2410c;"><i class="fas fa-arrow-trend-down"></i> Work on next</div>
-                            <div style="font-weight:800;color:#0f172a;margin-top:.2rem;">
-                                <?php echo htmlspecialchars($report['weakest']['subject_name']); ?>
-                                <span style="color:#c2410c;"><?php echo htmlspecialchars((string)$report['weakest']['average']); ?>%</span>
+                        <?php endif; ?>
+                        <?php if (!empty($report['weakest'])): ?>
+                            <div class="mx-report-item">
+                                <div class="mx-report-label" style="color:#c2410c;"><i class="fas fa-arrow-trend-down"></i> Work on next</div>
+                                <div class="mx-report-value">
+                                    <?php echo htmlspecialchars($report['weakest']['subject_name']); ?>
+                                    <span><?php echo htmlspecialchars((string)$report['weakest']['average']); ?>%</span>
+                                </div>
                             </div>
-                        </div>
-                    <?php endif; ?>
-                    <div style="flex:1 1 200px;min-width:180px;">
-                        <div class="mx-card-title" style="font-size:.8rem;color:#64748b;"><i class="fas fa-star"></i> Points from exams</div>
-                        <div style="font-weight:800;color:#0f172a;margin-top:.2rem;"><?php echo number_format((int)$report['xp']); ?> XP</div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mx-report-points">
+                        <span class="mx-report-label" style="color:#64748b;"><i class="fas fa-star"></i> Points from exams</span>
+                        <strong><?php echo number_format((int)$report['xp']); ?> XP</strong>
                     </div>
                 </div>
             </div>
 
             <!-- Every sitting, one clean row each -->
-            <div class="mx-card">
+            <div class="mx-card tint">
                 <div class="mx-card-head">
                     <h2 class="mx-card-title"><i class="fas fa-clock-rotate-left"></i>Exams you have taken</h2>
                     <span style="font-size:.82rem;color:#94a3b8;"><?php echo count($rows); ?> sitting<?php echo count($rows) === 1 ? '' : 's'; ?></span>
@@ -329,15 +354,16 @@ include __DIR__ . '/includes/header.php';
                                 ?>
                                     <div class="mx-subject">
                                         <div class="n"><?php echo htmlspecialchars((string)$subject['subject_name']); ?></div>
-                                        <div class="s<?php echo trim($bar); ?>"><?php echo htmlspecialchars((string)$subject['score']); ?>%</div>
+                                        <div class="s<?php echo trim($bar); ?>"><?php echo htmlspecialchars(rtrim(rtrim(number_format($score, 1, '.', ''), '0'), '.')); ?>/100</div>
                                         <div class="bar"><i class="<?php echo trim($bar); ?>" style="width: <?php echo max(2, min(100, $score)); ?>%;"></i></div>
-                                        <?php if ($isTop): ?>
-                                            <div class="t high"><i class="fas fa-arrow-trend-up"></i> Highest</div>
-                                        <?php elseif ($isLow): ?>
-                                            <div class="t low"><i class="fas fa-arrow-trend-down"></i> Lowest</div>
-                                        <?php else: ?>
-                                            <div class="t"><?php echo (int)$subject['question_count']; ?> questions</div>
-                                        <?php endif; ?>
+                                        <div class="t-row">
+                                            <span class="t"><?php echo htmlspecialchars((string)$score); ?>%</span>
+                                            <?php if ($isTop): ?>
+                                                <span class="t high"><i class="fas fa-arrow-trend-up"></i> Highest</span>
+                                            <?php elseif ($isLow): ?>
+                                                <span class="t low"><i class="fas fa-arrow-trend-down"></i> Lowest</span>
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -345,7 +371,8 @@ include __DIR__ . '/includes/header.php';
 
                         <div class="mx-row-score<?php echo $row['passed'] ? '' : ' fail'; ?>">
                             <b><?php echo htmlspecialchars((string)$row['percent']); ?>%</b>
-                            <span><?php echo $row['passed'] ? 'Passed' : 'Below 50%'; ?></span>
+                            <span><?php echo htmlspecialchars(rtrim(rtrim(number_format((float)$row['mark'], 1, '.', ''), '0'), '.')); ?>/<?php echo (int)$row['max']; ?></span>
+                            <span class="mx-row-pass"><?php echo $row['passed'] ? 'Passed' : 'Below 50%'; ?></span>
                         </div>
 
                         <div class="mx-row-actions">
@@ -361,9 +388,6 @@ include __DIR__ . '/includes/header.php';
                                     <i class="fas fa-lock"></i> Certificate
                                 </a>
                             <?php endif; ?>
-                            <a class="mx-btn mx-btn-grey mx-btn-sm" href="<?php echo SITE_URL; ?>/cbt_download.php?session=<?php echo (int)$row['session']; ?>">
-                                <i class="fas fa-file-arrow-down"></i> Report
-                            </a>
                             <a class="mx-btn mx-btn-grey mx-btn-sm" href="<?php echo SITE_URL; ?>/<?php echo $examKey === 'JAMB' ? 'cbt.php' : 'cbt_setup.php?exam=' . urlencode($examKey); ?>">
                                 <i class="fas fa-redo"></i> Take again
                             </a>

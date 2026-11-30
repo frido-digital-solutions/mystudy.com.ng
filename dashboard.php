@@ -129,6 +129,12 @@ include 'includes/header.php';
 .msb-next-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(15,23,42,.10);border-color:#10b981;color:inherit;text-decoration:none}
 .msb-next-card.is-live{background:linear-gradient(135deg,#10b981 0%,#059669 100%);border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(16,185,129,.28)}
 .msb-next-card.is-live:hover{border-color:transparent}
+/* The other two actions have a colour of their own, so the three cards are
+   told apart at a glance. */
+.msb-next-card.is-blue{background:#eff6ff;border-color:#dbeafe;box-shadow:0 8px 20px rgba(59,130,246,.12)}
+.msb-next-card.is-blue:hover{border-color:#3b82f6;box-shadow:0 12px 26px rgba(59,130,246,.20)}
+.msb-next-card.is-amber{background:#fff7ed;border-color:#fed7aa;box-shadow:0 8px 20px rgba(249,115,22,.12)}
+.msb-next-card.is-amber:hover{border-color:#f59e0b;box-shadow:0 12px 26px rgba(249,115,22,.20)}
 .msb-next-icon{
     width:46px;height:46px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
     background:#f1f5f9;color:#64748b;font-size:1.15rem;
@@ -358,7 +364,7 @@ include 'includes/header.php';
                 </a>
             <?php endif; ?>
 
-            <a class="msb-next-card" href="<?php echo SITE_URL; ?>/study.php">
+            <a class="msb-next-card is-blue" href="<?php echo SITE_URL; ?>/study.php">
                 <span class="msb-next-icon blue"><i class="fas fa-layer-group"></i></span>
                 <span class="msb-next-body">
                     <strong>Past questions library</strong>
@@ -367,7 +373,7 @@ include 'includes/header.php';
                 <span class="msb-next-go"><i class="fas fa-arrow-right"></i></span>
             </a>
 
-            <a class="msb-next-card" href="<?php echo SITE_URL; ?>/quizzes.php">
+            <a class="msb-next-card is-amber" href="<?php echo SITE_URL; ?>/quizzes.php">
                 <span class="msb-next-icon amber"><i class="fas fa-brain"></i></span>
                 <span class="msb-next-body">
                     <strong>Practice quizzes</strong>
