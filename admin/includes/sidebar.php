@@ -77,6 +77,12 @@ try {
                     Posts
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link <?php echo $current_page === 'publish_exam_posts.php' ? 'active' : ''; ?>" href="<?php echo SITE_URL; ?>/admin/publish_exam_posts.php">
+                    <i class="fas fa-paper-plane me-2"></i>
+                    Publish exam posts
+                </a>
+            </li>
             <?php endif; ?>
             
             <?php if (admin_can('materials')): ?>

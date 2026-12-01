@@ -89,6 +89,12 @@ deployment:
     # The rooms behind the doorways.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -Rf admin ajax api assets cache cli config content controllers database includes logs models university uploads views $DEPLOYPATH || true
 
+    # The exam-season posts are put into the database by this script, so a
+    # deploy publishes them on its own and nobody needs the terminal. It only
+    # ever adds what is missing - a post that is already in the database is
+    # left alone - so running it on every deploy is safe.
+    - DEPLOYPATH=$(sh deploy/target.sh) && cd "$DEPLOYPATH" && php cli/publish_exam_posts.php || true
+
     # The doorways once more, as a safety net: if anything below changed them,
     # they are put back exactly as the repository has them.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f .htaccess index.php bootstrap.php $DEPLOYPATH || true
