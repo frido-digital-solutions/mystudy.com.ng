@@ -62,16 +62,8 @@ function msb_publish_exam_posts(PDO $pdo, array $posts, bool $force = false, int
             . "\n"
             . $post['content'];
 
-        // The sources, so a reader can go and check the announcement. A post we
-        // reported ourselves carries no source list and stands on its own.
-        if (!empty($post['sources'])) {
-            $content .= "\n<h3>Sources</h3>\n<ul>";
-            foreach ($post['sources'] as $source) {
-                $content .= "\n<li><a href=\"" . htmlspecialchars($source[1], ENT_QUOTES) . '" rel="nofollow noopener" target="_blank">'
-                    . htmlspecialchars($source[0], ENT_QUOTES) . '</a></li>';
-            }
-            $content .= "\n</ul>";
-        }
+        // No post carries a source list. MyStudy Base is the source of its own
+        // news, so nothing under a post points at another website.
 
         $content .= "\n<p style=\"font-size:0.85rem;color:#64748b;margin-top:2rem;\">"
             . "<em>This article covers the news of " . htmlspecialchars($dateLabel, ENT_QUOTES)
@@ -82,19 +74,28 @@ function msb_publish_exam_posts(PDO $pdo, array $posts, bool $force = false, int
         // itself was last reviewed.
         $content = '<!-- msb-updated: ' . $reviewedAt . ' -->' . "\n" . $content;
 
-        $existing = $pdo->prepare('SELECT id FROM posts WHERE slug = ? LIMIT 1');
+        $existing = $pdo->prepare('SELECT id, content FROM posts WHERE slug = ? LIMIT 1');
         $existing->execute([$slug]);
-        $existingId = $existing->fetchColumn();
+        $existingRow = $existing->fetch(PDO::FETCH_ASSOC);
+        $existingId = $existingRow['id'] ?? null;
 
         if ($existingId) {
-            if (!$force) {
-                // The post is already published. It is left exactly as it is, so
-                // that anything edited by hand in the admin panel is never
-                // overwritten by a second run of this script.
-                $lines[] = "already there: {$slug} (id {$existingId})";
-                $skipped++;
-                $postId = (int)$existingId;
-            } else {
+            // A post that was published with a source list under it has that
+            // list taken off, and nothing else in the post is touched.
+            $stored = (string)($existingRow['content'] ?? '');
+            $cleaned = msb_strip_source_list($stored);
+            $touched = false;
+
+            if ($cleaned !== $stored) {
+                $upd = $pdo->prepare('UPDATE posts SET content = ? WHERE id = ?');
+                $upd->execute([$cleaned, (int)$existingId]);
+                $lines[] = "cleaned : {$slug} (the source list was removed)";
+                $touched = true;
+            }
+
+            if ($force) {
+                // The post is rewritten from the file: this is the way to
+                // replace a post whose text has been changed here.
                 $update = $pdo->prepare('UPDATE posts SET excerpt = :e, content = :c, level = :l,
                                            is_university_general = :g, created_at = :d WHERE id = :id');
                 $update->execute([
@@ -106,9 +107,17 @@ function msb_publish_exam_posts(PDO $pdo, array $posts, bool $force = false, int
                     ':id' => (int)$existingId,
                 ]);
                 $lines[] = "refreshed : {$slug}";
-                $updated++;
-                $postId = (int)$existingId;
+                $touched = true;
+            } elseif (!$touched) {
+                // The post is already published and nothing needed changing. It
+                // is left exactly as it is, so that anything edited by hand in
+                // the admin panel is never overwritten by a second run.
+                $lines[] = "already there: {$slug} (id {$existingId})";
+                $skipped++;
             }
+
+            if ($touched) $updated++;
+            $postId = (int)$existingId;
         } else {
             $insert = $pdo->prepare('INSERT INTO posts (title, slug, excerpt, content, author_id, level, university_id, is_university_general, created_at)
                                      VALUES (:t, :s, :e, :c, :a, :l, :u, :g, :d)');
@@ -144,6 +153,23 @@ function msb_publish_exam_posts(PDO $pdo, array $posts, bool $force = false, int
         'skipped' => $skipped,
         'lines'   => $lines,
     ];
+}
+
+/**
+ * Takes the source list off a post that was published with one.
+ *
+ * Only that block is removed. The rest of the post - the headline, the dates,
+ * the wording, the banner, the footer - is left exactly as it was, so a post
+ * that was edited by hand in the admin panel keeps those edits.
+ *
+ * @param string $content the stored post
+ *
+ * @return string the same post without its source list
+ */
+function msb_strip_source_list(string $content): string
+{
+    $cleaned = preg_replace('#\n<h3>Sources</h3>\n<ul>.*?</ul>#s', '', $content);
+    return $cleaned === null ? $content : $cleaned;
 }
 
 /**

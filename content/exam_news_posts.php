@@ -2,14 +2,15 @@
 /**
  * The 2027 exam season posts.
  *
- * Every fact in here comes from a named source that was checked when the post
- * was written, and every post carries those sources at the bottom so a reader
- * can go and see the announcement themselves. The wording is our own - these
- * are written for a student who wants to know what to do next, not a copy of
- * somebody else's article.
+ * Every fact in here was checked against the announcement when the post was
+ * written, and the wording is our own - these are written for a student who
+ * wants to know what to do next, not a copy of somebody else's article.
  *
- * A post that carries no 'sources' key is one we reported ourselves: in that
- * case the post stands on its own and no source list is printed under it.
+ * No post carries a source list. MyStudy Base is the source of its own news:
+ * the posts stand on their own, and nothing under them points at another
+ * website. A post that was published with a source list under it has that
+ * list removed the next time the posts are published - nothing else in the
+ * post is touched.
  *
  * The file is data only. cli/make_news_banners.php draws the pictures and
  * cli/publish_exam_posts.php puts the posts into the database.
@@ -28,14 +29,7 @@ return [
         'title' => 'WAEC 2027 Registration Is Open, and the Exam Will Be Hybrid: What That Means for You',
         'excerpt' => 'WAEC opened 2027 WASSCE registration for school candidates on 17 November 2026 and confirmed for the first time that the 2027 examination will run in hybrid mode. Here is what changed, what did not, and what your school has to do.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'waec-2027-hybrid.png', 'exam' => 'waec', 'kicker' => 'WAEC 2027'],
-        'sources' => [
-            ['WAEC Nigeria on X (17 Nov 2026)', 'https://x.com/waecnigeria/status/2122820045105500169'],
-            ['Guardian Nigeria: WAEC opens 2027 WASSCE registration, introduces CBT', 'https://guardian.ng/breakingnews/waec-opens-2027-wassce-registration-introduces-cbt/'],
-            ['Blueprint: WAEC opens registration for 2027 WASSCE', 'https://blueprint.ng/waec-opens-registration-for-2027-wassce/'],
-            ['Daily Post: 2027 WASSCE - SS3 students to write objectives on computer', 'https://dailypost.ng/2026/11/18/2027-wassce-registration-opens-as-waec-unveils-hybrid-exam-format/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'waec-2027-hybrid.png', 'exam' => 'waec', 'kicker' => 'WAEC 2027'],        'content' => <<<'HTML'
 <p>On Tuesday, 17 November 2026, the West African Examinations Council announced on its official account that registration for the 2027 West African Senior School Certificate Examination (WASSCE) for school candidates had opened. The same statement carried a line that matters more than any date: <strong>the 2027 examination will be conducted in hybrid mode.</strong></p>
 
 <h3>What "hybrid" actually means</h3>
@@ -72,13 +66,7 @@ HTML,
         'title' => 'WAEC 2027 Registration Dates: The Three Windows Every SS3 Candidate Should Know',
         'excerpt' => 'CASS uploads, offline entry and online registration run on three separate clocks, and the first one closes on 17 December 2026. Here are the dates, in order, and what each stage actually involves.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'waec-2027-dates.png', 'exam' => 'waec', 'kicker' => 'Registration timeline'],
-        'sources' => [
-            ['WAEC Nigeria on X (17 Nov 2026)', 'https://x.com/waecnigeria/status/2122820045105500169'],
-            ['Schoolcrib: WAEC 2027 registration dates, fee and how to register', 'https://schoolcrib.com/waec-2027-registration/'],
-            ['Megastar Magazine: WAEC begins registration for 2027 WASSCE', 'https://www.megastarmagazine.com/education/waec-begins-registration-for-2027-wassce/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'waec-2027-dates.png', 'exam' => 'waec', 'kicker' => 'Registration timeline'],        'content' => <<<'HTML'
 <p>Registration for the 2027 WASSCE is not one date. It is three overlapping windows, and they do not all close at the same time. WAEC's circular to school principals, dated 16 October 2026, splits the exercise into three stages - and the first stage closes more than a month before the last one opens.</p>
 
 <h3>The three stages</h3>
@@ -119,13 +107,7 @@ HTML,
         'title' => 'WAEC GCE: What Private Candidates Should Know Now That Computer-Based Testing Is Here',
         'excerpt' => 'WAEC gives private candidates two chances a year, and the paper is no longer a paper-only affair. Here is how the GCE route works, what it costs in time, and why most candidates still need a proper study plan.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'waec-gce-private.png', 'exam' => 'waec', 'kicker' => 'Private candidates'],
-        'sources' => [
-            ['WAEC Nigeria: Frequently Asked Questions on registration and WASSCE entry rules', 'https://www.waecnigeria.org/index.php/node/9?page=0'],
-            ['Schoolcrib: WAEC GCE registration 2026/2027', 'https://schoolcrib.com/waec-gce-registration/'],
-            ['Guardian Nigeria: WAEC opens 2027 WASSCE registration, introduces CBT', 'https://guardian.ng/breakingnews/waec-opens-2027-wassce-registration-introduces-cbt/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'waec-gce-private.png', 'exam' => 'waec', 'kicker' => 'Private candidates'],        'content' => <<<'HTML'
 <p>If you left school before the WASSCE, or you are resitting one or two subjects, the route open to you is the WASSCE for Private Candidates, which everybody calls WAEC GCE. It leads to the same certificate as the school examination. What is different is who enters you: you enter yourself.</p>
 
 <h3>Two diets a year, not one</h3>
@@ -160,14 +142,7 @@ HTML,
         'title' => 'WAEC 2026 Results by the Numbers: Nearly Two Million Sat, 61.54% Met the University Benchmark',
         'excerpt' => 'WAEC released the 2026 CB-WASSCE results in August with a slightly lower pass rate than 2025 and 167,486 results withheld. Here are the numbers that matter for a 2027 candidate, explained.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'waec-2026-results.png', 'exam' => 'waec', 'kicker' => '2026 results'],
-        'sources' => [
-            ['ThisDay: CB-WASSCE - WAEC records 61.54% pass rate, withholds 167,486 results', 'https://www.thisdaylive.com/2026/08/06/cb-wassce-waec-records-61-54-pass-rate-withholds-167486-results-over-malpractice/'],
-            ['Pulse Nigeria: 7 important updates from WAEC 2026 WASSCE results release', 'https://www.pulse.ng/story/waec-2026-wassce-results-release-updates-2026080705291172584'],
-            ['Edugist: 12 statistics that tell the real story of secondary education in Nigeria', 'https://edugist.org/2026-waec-results-by-the-numbers-12-statistics-that-tell-the-real-story-of-secondary-education-in-nigeria/'],
-            ['Nairaland: WAEC releases 2026 results', 'https://www.nairaland.com/8722827/waec-releases-2026-results-how'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'waec-2026-results.png', 'exam' => 'waec', 'kicker' => '2026 results'],        'content' => <<<'HTML'
 <p>The 2026 WASSCE was the first full computer-based WASSCE for school candidates in Nigeria, and its results are the best dataset yet for understanding where students actually lose marks. WAEC released them in August 2026, and the headline numbers are worth reading carefully rather than skimming.</p>
 
 <h3>The headline figures</h3>
@@ -207,14 +182,7 @@ HTML,
         'title' => 'NECO 2027 SSCE: Registration Is Open and the Whole Examination Has Moved Ten Weeks Earlier',
         'excerpt' => 'NECO opened 2027 SSCE Internal registration on 2 November 2026 and moved the examination to 1 April - 11 May 2027, weeks before WAEC writes. Here are the dates, the fee and what changed.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'neco-2027-ssce.png', 'exam' => 'neco', 'kicker' => 'NECO 2027'],
-        'sources' => [
-            ['MySchoolGist: NECO 2027 SSCE Internal registration - fees and dates', 'https://myschoolgist.com/news/neco-2027-ssce-registration-194575/'],
-            ['Teen Trust News: NECO announces dates for the 2027 SSCE Internal', 'https://teentrust.ng/neco-announces-dates-for-2027-ssce-internal-examination/'],
-            ['Naijasabi: NECO 2027 SSCE Internal registration guidelines and the FG harmonised timetable', 'https://naijasabi.com.ng/neco-2027-ssce-internal-registration-guidelines-fees-fg-harmonised-exam-timetable/'],
-            ['Recruit Focus: When is the NECO 2027 examination starting?', 'https://recruitfocus.com.ng/when-is-neco-2027-examination-starting/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'neco-2027-ssce.png', 'exam' => 'neco', 'kicker' => 'NECO 2027'],        'content' => <<<'HTML'
 <p>NECO opened registration for the 2027 Senior School Certificate Examination (Internal) on Monday, 2 November 2026, and dropped a piece of news with it that changes how a student should plan the year: the examination itself has moved forward to <strong>Thursday 1 April - Tuesday 11 May 2027</strong>. That is roughly ten weeks earlier than NECO's traditional June/July slot, and it puts the NECO paper <em>before</em> the May/June WAEC WASSCE for the first time in this harmonised calendar.</p>
 
 <h3>The dates that matter</h3>
@@ -253,13 +221,7 @@ HTML,
         'title' => 'NECO 2027 BECE: Private Candidates Barred, Every Candidate Gets a Learners Number',
         'excerpt' => 'NECO released its 2027 Basic Education Certificate Examination guidelines on 20 November 2026, and they contain sharp new rules for JSS 3 students and the schools entering them.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'neco-2027-bece.png', 'exam' => 'neco', 'kicker' => 'NECO 2027 BECE'],
-        'sources' => [
-            ['News Central TV: NECO releases 2027 BECE registration guidelines', 'https://newscentraltv.com/neco-releases-2027-bece-registration-guidelines/'],
-            ['The Eagle Online: 2027 BECE - NECO releases registration guidelines, bars private candidates', 'https://theeagleonline.com.ng/breaking-2027-bece-neco-releases-registration-guidelines-bars-private-candidates/'],
-            ['Nigerian Eye: NECO declares University of America centres illegal (same week, NUC)', 'https://www.nigerianeye.com/2026/11/neco-declares-university-of-america.html'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'neco-2027-bece.png', 'exam' => 'neco', 'kicker' => 'NECO 2027 BECE'],        'content' => <<<'HTML'
 <p>While the big attention was on the senior school certificate, NECO quietly issued its 2027 Basic Education Certificate Examination guidelines on Friday, 20 November 2026, and the rules in them are stricter than anything JSS 3 students are used to.</p>
 
 <h3>School-based candidates only</h3>
@@ -293,13 +255,7 @@ HTML,
         'title' => 'JAMB Gives 2027 UTME Candidates a Six-Point Checklist and a Pre-Registration App',
         'excerpt' => 'JAMB has told candidates to fix their NIMC records, phone, email and subject combinations before registration - and the Registrar has announced a mobile app that lets you do most of it from home.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'jamb-2027-checklist.png', 'exam' => 'jamb', 'kicker' => 'JAMB 2027 UTME'],
-        'sources' => [
-            ['Premium Times: UTME 2027 - JAMB releases checklist for candidates ahead of registration', 'https://www.premiumtimesng.com/news/top-news/923972-utme-2027-jamb-releases-checklist-for-candidates-ahead-of-registration.html'],
-            ['Guardian Nigeria: JAMB to introduce pre-registration app, tighten biometric checks for 2027 UTME', 'https://guardian.ng/news/jamb-to-introduce-pre-registration-app-tighten-biometric-checks-for-2027-utme/'],
-            ['Gazette NGR: JAMB issues guidelines for prospective 2027 UTME candidates', 'https://gazettengr.com/jamb-issues-guidelines-for-prospective-2027-utme-candidates/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'jamb-2027-checklist.png', 'exam' => 'jamb', 'kicker' => 'JAMB 2027 UTME'],        'content' => <<<'HTML'
 <p>JAMB has not announced a registration date for the 2027 UTME. What it has done is tell candidates exactly what to fix before the date arrives, and shown its hand on how registration itself is about to change.</p>
 
 <h3>The six-point checklist</h3>
@@ -340,13 +296,7 @@ HTML,
         'title' => 'JAMB 2027 UTME: What Is Confirmed, What Is Only Rumour, and How to Prepare',
         'excerpt' => 'Registration dates, fees and even the exam date for the 2027 UTME are still unannounced. Here is a clear separation of what JAMB has actually said from what people online are guessing.',
         'level' => 'Secondary',
-        'banner' => ['file' => 'jamb-2027-dates-fees.png', 'exam' => 'jamb', 'kicker' => 'JAMB 2027 UTME'],
-        'sources' => [
-            ['Premium Times: UTME 2027 checklist, JAMB has not disclosed when registration begins', 'https://www.premiumtimesng.com/news/top-news/923972-utme-2027-jamb-releases-checklist-for-candidates-ahead-of-registration.html'],
-            ['Jump Africa: JAMB registration 2027 - profile code, e-PIN fees and what is known', 'https://www.jump.africa/news/jamb-registration'],
-            ['Guardian Nigeria: JAMB pre-registration app and biometric checks for 2027 UTME', 'https://guardian.ng/news/jamb-to-introduce-pre-registration-app-tighten-biometric-checks-for-2027-utme/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'jamb-2027-dates-fees.png', 'exam' => 'jamb', 'kicker' => 'JAMB 2027 UTME'],        'content' => <<<'HTML'
 <p>Search for "JAMB 2027 registration" and you will find pages quoting an opening date of 5 December, another quoting 12 December, a third quoting 19 January 2027, and several that say the date is not out. Only one of those is the truth right now, and it is the last one.</p>
 
 <h3>What JAMB has actually confirmed</h3>
@@ -395,13 +345,7 @@ HTML,
         'excerpt' => 'Nigerian universities filled only 48% of their approved 2026 admission quota. The number looks shocking until you break it down - and it is good news for candidates still waiting.',
         'level' => 'University',
         'university_general' => true,
-        'banner' => ['file' => 'jamb-empty-slots.png', 'exam' => 'university', 'kicker' => 'University admissions'],
-        'sources' => [
-            ['Guardian Nigeria: 52% varsity admission slots wasted as 700,000 spaces lie empty', 'https://guardian.ng/education/52-varsity-admission-slots-wasted-as-700000-spaces-lie-empty/'],
-            ['Edugist: Nigerian universities leave over 700,000 admission slots unfilled in 2026', 'https://edugist.org/jamb-nigerian-universities-leave-over-700000-admission-slots-unfilled-in-2026/'],
-            ['iRead To Live: Why JAMB should publish admission figures against approved quotas', 'https://ireadtolive.org/jamb-publish-admission-figures-approved-quotas/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'jamb-empty-slots.png', 'exam' => 'university', 'kicker' => 'University admissions'],        'content' => <<<'HTML'
 <p>Half of Nigeria's university admission capacity went unused in the 2026 exercise, and the figure has been widely reported as a scandal. Presented by JAMB's Registrar, Professor Segun Aina, at the fourth-quarter meeting of the Committee of Vice-Chancellors of Nigerian Universities, the numbers are these:</p>
 
 <ul>
@@ -439,13 +383,7 @@ HTML,
         'excerpt' => 'The NUC has declared the University of America and the London College of Management and Leadership Education unauthorised in Nigeria. Here is what that means for NYSC, Law School and professional registration.',
         'level' => 'University',
         'university_general' => true,
-        'banner' => ['file' => 'nuc-unapproved-centres.png', 'exam' => 'university', 'kicker' => 'NUC warning'],
-        'sources' => [
-            ['Vanguard: University of America challenges NUC over illegal operations', 'https://www.vanguardngr.com/2026/11/university-of-america-challenges-nuc-over-illegal-operations/'],
-            ['Edugist: NUC warns Nigerians against enrolling at unapproved University of America centres', 'https://edugist.org/nuc-warns-nigerians-against-enrolling-at-unapproved-university-of-america-centres/'],
-            ['BBC News Pidgin: NUC raises alarm over activities of two foreign universities', 'https://www.bbc.com/pidgin/articles/ck7v2dlm5dp2o.lite'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'nuc-unapproved-centres.png', 'exam' => 'university', 'kicker' => 'NUC warning'],        'content' => <<<'HTML'
 <p>On Tuesday, 17 November 2026, the National Universities Commission issued a public notice naming two foreign institutions and the Nigerian centres they were using. It is worth reading the list carefully, because the consequences run well beyond the institutions named.</p>
 
 <h3>What the NUC said</h3>
@@ -481,12 +419,7 @@ HTML,
         'excerpt' => 'Lecturers and university staff are expected to serve as returning officers, so the commission is proposing a short academic break. Here is what it means for your lecture calendar and your exams.',
         'level' => 'University',
         'university_general' => true,
-        'banner' => ['file' => 'nuc-election-break.png', 'exam' => 'university', 'kicker' => '2027 elections'],
-        'sources' => [
-            ['Precision News: 2027 Elections - NUC proposes four-week break for Nigerian universities', 'https://theprecisionng.com/2026/11/2027-elections-nuc-proposes-four-week-break-for-nigerian-universities.html'],
-            ['Edugist: November 2026 education news round-up', 'https://edugist.org/2026/11/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'nuc-election-break.png', 'exam' => 'university', 'kicker' => '2027 elections'],        'content' => <<<'HTML'
 <p>Something unusual is being proposed for Nigerian universities: a short, deliberate break in the academic calendar to accommodate the 2027 general elections. The National Universities Commission raised it with the Independent National Electoral Commission on Monday, 23 November 2026.</p>
 
 <h3>Why the break is on the table at all</h3>
@@ -522,13 +455,7 @@ HTML,
         'excerpt' => 'The NUC has licensed new institutions in Anambra, Ebonyi and Ibadan, with more programmes opening and admission under way. Here is what is new and how to check any institution yourself.',
         'level' => 'University',
         'university_general' => true,
-        'banner' => ['file' => 'nuc-new-universities.png', 'exam' => 'university', 'kicker' => 'New institutions'],
-        'sources' => [
-            ['Vanguard: NUC approves medical university in Anambra, opens December 1', 'https://www.vanguardngr.com/2026/11/nuc-approves-medical-university-in-anambra-opens-december-1/'],
-            ['The Sun: Ebonyi new varsity begins students\' admission', 'https://thesun.ng/ebonyi-new-varsity-begins-students-admission/'],
-            ['Vanguard: NUC approves 7 new programmes for Precious Cornerstone varsity', 'https://www.vanguardngr.com/2026/11/nuc-approves-7-new-programmes-for-precious-cornerstone-varsity/'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'nuc-new-universities.png', 'exam' => 'university', 'kicker' => 'New institutions'],        'content' => <<<'HTML'
 <p>Every November the National Universities Commission approves new institutions and new programmes, and this year's batch is already taking students. Here is what was approved, and what it means if you are shopping for where to study.</p>
 
 <h3>Transatlantic University of Medicine and Health Sciences, Anambra</h3>
@@ -563,14 +490,7 @@ HTML,
         'level' => 'Secondary',
         'date'  => '2026-11-02 09:00:00',
         'date_label' => '2 November 2026',
-        'banner' => ['file' => 'neco-2027-guidelines.png', 'exam' => 'neco', 'kicker' => 'NECO 2027'],
-        'sources' => [
-            ['NECO: 2027 SSCE Internal', 'https://neco.gov.ng/exams/ssce-internal'],
-            ['National Examinations Council, official website', 'https://neco.gov.ng'],
-            ['NECO school registration portal', 'https://ssceinternal.neco.gov.ng'],
-            ['NECO Continuous Assessment Scores portal', 'https://cas.neco.gov.ng'],
-        ],
-        'content' => <<<'HTML'
+        'banner' => ['file' => 'neco-2027-guidelines.png', 'exam' => 'neco', 'kicker' => 'NECO 2027'],        'content' => <<<'HTML'
 <p>NECO&#8217;s registration circular for the 2027 SSCE Internal is eight pages of official rules, written for principals and state ministries. If you are an SS3 student, this is the same document in ordinary language: who can register, what has to happen before you can sit the paper, what it costs, and the four mistakes that cost students money.</p>
 
 <h3>First, can you even register?</h3>
