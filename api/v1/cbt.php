@@ -365,6 +365,86 @@ if ($action === 'result') {
         if ($weakest === null || $subject['score'] < $weakest['score']) $weakest = $subject;
     }
 
+    // What to study next, for every subject of the sitting: the same three
+    // things the website recommends on its own result page - the past questions
+    // of the subject, the study materials and the video lessons - so the phone
+    // and the browser recommend the same things to the same student.
+    require_once __DIR__ . '/../../models/Material.php';
+    require_once __DIR__ . '/../../models/Tutorial.php';
+
+    $materialModel = null;
+    $tutorialModel = null;
+    try { $materialModel = new Material($pdo); } catch (Throwable $e) { $materialModel = null; }
+    try { $tutorialModel = new Tutorial($pdo); } catch (Throwable $e) { $tutorialModel = null; }
+
+    $library = [];
+    foreach (api_cbt_subjects($cbt, (string)$session['exam']) as $row) {
+        $library[(string)$row['slug']] = $row;
+    }
+
+    $recommendations = [];
+    foreach (array_keys((array)$session['questions']) as $slugKey) {
+        $slug = (string)$slugKey;
+        $questions = (array)$session['questions'][$slugKey];
+        $name = (string)($questions[0]['subject_name'] ?? $slug);
+        // The materials and the lessons are filed under the plain name of the
+        // subject, and English is filed under "English", not "Use of English".
+        $keyword = (stripos($name, 'english') !== false) ? 'English' : $name;
+
+        $materials = [];
+        $tutorials = [];
+        if ($materialModel) {
+            try { $materials = $materialModel->searchMaterials($keyword, null, null, null, null, 3, 0, 'approved'); } catch (Throwable $e) { $materials = []; }
+        }
+        if ($tutorialModel) {
+            try { $tutorials = $tutorialModel->searchTutorials($keyword, null, null, 3, 0); } catch (Throwable $e) { $tutorials = []; }
+        }
+
+        $materialRows = [];
+        foreach ($materials as $mat) {
+            $extension = strtoupper(pathinfo((string)($mat['file_path'] ?? ''), PATHINFO_EXTENSION));
+            $price = (float)($mat['price'] ?? 0);
+            $materialRows[] = [
+                'id'     => (int)$mat['id'],
+                'title'  => (string)$mat['title'],
+                'category' => $mat['category_name'] ?? null,
+                'format' => $extension === '' ? 'FILE' : $extension,
+                'free'   => !((int)($mat['is_paid'] ?? 0) === 1 && $price > 0),
+                'price_label' => ((int)($mat['is_paid'] ?? 0) === 1 && $price > 0)
+                    ? '₦' . number_format($price, 0)
+                    : 'Free',
+            ];
+        }
+
+        $tutorialRows = [];
+        foreach ($tutorials as $tut) {
+            $thumb = trim((string)($tut['thumbnail_url'] ?? ''));
+            $youtube = trim((string)($tut['youtube_id'] ?? ''));
+            if ($thumb === '' && $youtube !== '') {
+                $thumb = 'https://img.youtube.com/vi/' . rawurlencode($youtube) . '/hqdefault.jpg';
+            }
+            $tutorialRows[] = [
+                'id'        => (int)$tut['id'],
+                'title'     => (string)$tut['title'],
+                'level'     => $tut['level'] ?? null,
+                'thumbnail' => $thumb,
+                'youtube_id' => $youtube,
+            ];
+        }
+
+        $lib = $library[$slug] ?? null;
+        $recommendations[] = [
+            'slug'     => $slug,
+            'name'     => $name,
+            'questions' => (int)($lib['questions'] ?? 0),
+            'papers'   => (int)($lib['papers'] ?? 0),
+            'from_year' => (int)($lib['from_year'] ?? 0),
+            'to_year'  => (int)($lib['to_year'] ?? 0),
+            'materials' => $materialRows,
+            'tutorials' => $tutorialRows,
+        ];
+    }
+
     api_out([
         'ok' => true,
         'session' => [
@@ -383,6 +463,7 @@ if ($action === 'result') {
         'certificate' => ((float)($scores['max_score'] ?? 0) > 0
             && (float)$scores['total_score'] / (float)$scores['max_score'] * 100 >= 50),
         'corrections' => $corrections,
+        'recommendations' => $recommendations,
     ]);
 }
 
