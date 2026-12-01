@@ -8,6 +8,9 @@
  * are written for a student who wants to know what to do next, not a copy of
  * somebody else's article.
  *
+ * A post that carries no 'sources' key is one we reported ourselves: in that
+ * case the post stands on its own and no source list is printed under it.
+ *
  * The file is data only. cli/make_news_banners.php draws the pictures and
  * cli/publish_exam_posts.php puts the posts into the database.
  */
@@ -650,6 +653,53 @@ HTML,
 <p style="text-align:center; margin: 2rem 0;"><a class="btn btn-success btn-lg" style="border-radius: 50px; font-weight: 700; padding: 0.9rem 2rem;" href="https://mystudy.com.ng/materials.php?q=2027%20NECO%20%28SSCE%20INTERNAL%29%20REGISTRATION%20GUIDELINES"><i class="fas fa-file-pdf me-2"></i>Download the official PDF guide</a></p>
 
 <p>The button takes you to our materials library and searches for <strong>2027 NECO (SSCE INTERNAL) REGISTRATION GUIDELINES</strong> &#8212; the full circular from NECO, so you can read the wording yourself rather than take somebody&#8217;s summary of it.</p>
+HTML,
+    ],
+
+    /* ------------------------------------------------------------------ */
+    /* JAMB - the 2027 UTME timetable                                       */
+    /* ------------------------------------------------------------------ */
+
+    [
+        'slug'  => 'jamb-2027-utme-timetable-registration-and-exam-dates',
+        'date'  => '2026-11-30 09:00:00',
+        'date_label' => '30 November 2026',
+        'reviewed' => '2026-11-30 09:00:00',
+        'title' => 'JAMB 2027 UTME Timetable: The Dates, the Fees and What You Must Do Before 3 December',
+        'excerpt' => 'The 2027 UTME timetable is out: PINs go on sale on 3 December 2026, registration closes on 15 January 2027, and the exam itself runs from 15 to 25 March 2027. Here are all the dates, the fees, and the things to sort out before registration opens.',
+        'level' => 'Secondary',
+        'banner' => ['file' => 'jamb-2027-utme-timetable.png', 'exam' => 'jamb', 'kicker' => 'JAMB 2027 UTME'],
+        'content' => <<<'HTML'
+<p>The Joint Admissions and Matriculation Board has announced the timetable for the 2027 UTME. The Registrar, Professor Segun Aina, announced it on television, and the dates are now fixed. Here is the whole timetable in one place, in plain words.</p>
+
+<h3>Every date, in order</h3>
+<ul>
+<li><strong>PIN sales open on 3 December 2026.</strong> This is the day you can buy your PIN. Nothing can be registered before this.</li>
+<li><strong>UTME registration runs from 7 December 2026 to 15 January 2027.</strong> That is the window for everybody taking the main exam.</li>
+<li><strong>The optional mock closes for registration on 20 December 2026.</strong> If you want the practice exam, you must have registered for it before this date.</li>
+<li><strong>Direct Entry registration runs from 18 January 2027 to 10 March 2027.</strong> This is the separate window for candidates who already hold a diploma or degree.</li>
+<li><strong>The optional mock exam is on 20 February 2027.</strong></li>
+<li><strong>The main UTME exam runs from 15 to 25 March 2027.</strong></li>
+</ul>
+
+<h3>What it costs</h3>
+<ul>
+<li><strong>&#8358;7,200</strong> for UTME without the mock</li>
+<li><strong>&#8358;8,700</strong> for UTME with the mock</li>
+<li><strong>&#8358;4,200</strong> for NCE and ND Agricultural Non-Technological candidates</li>
+</ul>
+<p>All of it is paid online. There is no cash payment at any JAMB office, so have your card or your bank ready before you register.</p>
+
+<h3>What to do before 3 December 2026</h3>
+<p>Two things, and both of them are free:</p>
+<ol>
+<li><strong>Check your NIN.</strong> JAMB says every candidate must confirm their National Identification Number details before registration. If your name, date of birth or phone number is wrong in the NIMC record, fix it with NIMC first - you cannot fix it on the JAMB site.</li>
+<li><strong>Read the guidelines when they arrive.</strong> The official 2027 registration guidelines are expected on or before 3 December 2026, the same day PIN sales open. They carry the subject combinations for your course, and that is the list you should be choosing your subjects from.</li>
+</ol>
+
+<h3>How to practise while you wait</h3>
+<p>Registration is not study. Between now and March you have almost four months, and past questions are the best use of them. Every subject from earlier years is on <a href="https://mystudy.com.ng/jamb.php">the JAMB page</a>, with answers, and the MyStudy Base app lets you sit a full timed paper on your phone, with a calculator and a question list, the way the real thing works.</p>
+<p>Sit one paper a week under the clock. When you finish, look at the subjects where you lost marks and do those again.</p>
 HTML,
     ],
 

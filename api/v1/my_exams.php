@@ -8,6 +8,9 @@
  *
  * GET api/v1/my_exams.php                  the three examinations
  * GET api/v1/my_exams.php?exam=JAMB        one examination and its sittings
+ * GET api/v1/my_exams.php?action=setup&session=12
+ *                                           the settings of one sitting, so the
+ *                                           student can sit it again
  */
 
 require_once __DIR__ . '/_bootstrap.php';
@@ -19,6 +22,49 @@ $user   = api_auth();
 $userId = (int)$user['id'];
 
 $cbt = new Cbt($pdo);
+
+$action = strtolower((string)($_GET['action'] ?? ''));
+
+// --------------------------------------------- the settings of one sitting
+if ($action === 'setup') {
+    $sessionId = (int)($_GET['session'] ?? 0);
+    $session = $cbt->session($sessionId, $userId);
+    if (!$session) {
+        api_err('not_found', 'That exam could not be found.', 404);
+    }
+
+    // The subjects the paper was drawn around, and the plan it was drawn to.
+    $plan = (array)($session['subjects'] ?? []);
+    $subjects = [];
+    $standard = true;
+    foreach ($plan as $subject) {
+        $slug = (string)($subject['slug'] ?? '');
+        $subjects[] = [
+            'slug' => $slug,
+            'name' => (string)($subject['name'] ?? $slug),
+        ];
+        // The standard paper is English 60 and every other subject 40; anything
+        // else means the student chose the numbers themselves.
+        $asked = (int)($subject['questions'] ?? 0);
+        if ($slug === Cbt::ENGLISH_SUBJECT) {
+            if ($asked !== 60) $standard = false;
+        } elseif ($asked !== 40) {
+            $standard = false;
+        }
+    }
+
+    api_out([
+        'ok'          => true,
+        'exam'        => (string)$session['exam'],
+        'mode'        => trim((string)($session['course_key'] ?? '')) !== '' ? 'course' : 'choose',
+        'course'      => (string)($session['course_key'] ?? ''),
+        'course_name' => (string)($session['course_name'] ?? ''),
+        'year'        => (int)$session['exam_year'],
+        'count'       => $standard ? 0 : (int)$session['questions_per_subject'],
+        'minutes'     => (int)$session['minutes_per_subject'],
+        'subjects'    => $subjects,
+    ]);
+}
 
 $examKey = strtoupper(api_field($_GET, 'exam', ''));
 if (!in_array($examKey, ['JAMB', 'WAEC', 'NECO'], true)) $examKey = '';

@@ -73,6 +73,14 @@ deployment:
     # have to be named here or every link to them is a 404.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f cbt.php cbt_setup.php cbt_exam.php cbt_result.php cbt_save.php cbt_start.php $DEPLOYPATH || true
 
+    # The pages that belong to the same exams: the student's own record of
+    # every sitting, the board, the certificate and the paper download. These
+    # are root pages as well, so they have to be named here too. When one of
+    # them is missing the server answers 404 and .htaccess sends the visitor
+    # to the home page, which is how "opening My Exams shows the home landing
+    # page" happened.
+    - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f my_exams.php cbt_leaderboard.php cbt_certificate.php cbt_download.php $DEPLOYPATH || true
+
     # The paid-materials flow and the document reader. These are root pages,
     # so like every root page they have to be named here - a /bin/cp of a
     # directory does not pick up a file that sits beside it.

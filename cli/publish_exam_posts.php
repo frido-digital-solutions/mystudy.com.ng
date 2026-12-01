@@ -51,7 +51,7 @@ foreach ($posts as $post) {
     $publishedAt = $post['date'] ?? date('Y-m-d H:i:s');
     $dateLabel   = $post['date_label'] ?? date('j F Y');
     // The day the text itself was written and checked.
-    $reviewedAt  = '2026-11-26 09:00:00';
+    $reviewedAt  = $post['reviewed'] ?? '2026-11-26 09:00:00';
 
     $banner = $post['banner'];
     $image  = 'assets/img/news/' . $banner['file'];
@@ -77,7 +77,8 @@ foreach ($posts as $post) {
 
     $content .= "\n<p style=\"font-size:0.85rem;color:#64748b;margin-top:2rem;\">"
         . "<em>This article covers the news of " . htmlspecialchars($dateLabel, ENT_QUOTES)
-        . ". Last reviewed 26 November 2026. Always confirm fees, dates and rules on the examination body's own website before you act.</em></p>";
+        . ". Last reviewed " . date('j F Y', strtotime($reviewedAt))
+        . ". Always confirm fees, dates and rules on the examination body's own website before you act.</em></p>";
 
     // A small note at the top of the post, so the page knows when the text
     // itself was last reviewed.
