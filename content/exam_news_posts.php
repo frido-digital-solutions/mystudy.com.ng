@@ -703,4 +703,53 @@ HTML,
 HTML,
     ],
 
+    /* ------------------------------------------------------------------ */
+    /* JAMB - registration opens, and it opens at home                     */
+    /* ------------------------------------------------------------------ */
+
+    [
+        'slug'  => 'jamb-opens-2027-utme-registration-december-3',
+        'date'  => '2026-11-30 12:00:00',
+        'date_label' => '30 November 2026',
+        'reviewed' => '2026-12-01 09:00:00',
+        'title' => 'JAMB Opens 2027 UTME Registration December 3',
+        'excerpt' => 'PIN sales open on 3 December 2026 and physical registration starts on 7 December, but you can now do the first part from home: send your NIN to 55019 or 66019, get your e-PIN, and only visit a CBT centre for biometrics. Here is how it works.',
+        'level' => 'Secondary',
+        'banner' => ['file' => 'jamb-2027-registration-december-3.png', 'exam' => 'jamb', 'kicker' => 'JAMB 2027 UTME'],
+        'content' => <<<'HTML'
+<p>JAMB has opened 2027 UTME registration - and for the first time, the first part of it can be done from your own house. No queues, no standing in the sun from dawn at a CBT centre just to get a form filled in.</p>
+
+<h3>The two dates</h3>
+<ul>
+<li><strong>Thursday, 3 December 2026</strong> - sales of application documents (your PIN) begin.</li>
+<li><strong>Monday, 7 December 2026</strong> - physical registration begins at accredited CBT centres.</li>
+</ul>
+
+<h3>How to register from home</h3>
+<p>The board has opened a home-based pre-registration system, and it works in three steps:</p>
+<ol>
+<li><strong>Send your NIN to 55019 or 66019</strong> from your phone. That is what creates your candidate profile.</li>
+<li><strong>Wait for your electronic PIN (e-PIN).</strong> Once the profile is created, the e-PIN comes to you, and that is what carries you into the registration itself.</li>
+<li><strong>Fill in your details and choose your subjects</strong> as you would in any registration - from home.</li>
+</ol>
+<p>When physical registration opens on 7 December, you then go to an accredited CBT centre only for <strong>biometric capture and the other requirements still outstanding</strong>. That is the part that cannot be done at home.</p>
+
+<h3>Why JAMB did this</h3>
+<p>The reason is simple and it is worth understanding, because it changes what you should do. JAMB says the pre-registration system is meant to <strong>decongest the centres, cut waiting time, and take away the stress</strong> that has always been part of registration. Last year, and the year before, candidates lost whole days to queues.</p>
+
+<h3>Can you still go and register in person?</h3>
+<p>Yes. The board has been clear: candidates who would rather complete the whole registration physically at an accredited CBT centre are still allowed to do it. Nothing is taken away from you. But JAMB is encouraging everybody to use the home option, because that is the faster road for everybody - including the people still waiting in the queue behind you.</p>
+
+<h3>What to do now</h3>
+<ul>
+<li><strong>Get your NIN ready today.</strong> You cannot start without it. Check that the name, date of birth and phone number on your NIMC record are right, because the profile is built from that record.</li>
+<li><strong>Decide before 3 December</strong> whether you will do the first part at home. If you will, keep your phone handy and your data bundle topped up on the day.</li>
+<li><strong>Know where your nearest accredited CBT centre is</strong> before 7 December, so the biometric visit is one trip and not a hunt.</li>
+<li><strong>Prepare your subject combination</strong> before you register, and check it against the guidelines for your course. Changing subjects later is a cost you can avoid.</li>
+</ul>
+
+<p>The full 2027 UTME timetable - registration windows, the optional mock in February and the main exam in March - is in our <a href="https://mystudy.com.ng/blog.php">news section</a>, and every year of JAMB past questions with answers is on <a href="https://mystudy.com.ng/jamb.php">the JAMB page</a>. Registration is the paperwork; the marks come from the practice you do between now and March.</p>
+HTML,
+    ],
+
 ];
