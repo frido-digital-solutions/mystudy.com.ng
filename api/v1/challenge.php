@@ -269,6 +269,15 @@ function challenge_state(PDO $pdo, array $quiz, array $user, array $opts = []): 
     $bank = payment_bank_details();
     $paystackReady = msb_paystack_key(true) !== '';
 
+    // The checkouts this student has open for this challenge. Every one of
+    // them is a payment that may still succeed, so none of them is forgotten.
+    $pendingRefs = [];
+    foreach (challenge_pay_bindings($pdo, $userId) as $ref => $bound) {
+        if ((int)($bound['quiz_id'] ?? 0) === $id && $ref !== '') {
+            $pendingRefs[$ref] = $bound;
+        }
+    }
+
     return [
         'ok' => true,
         'now' => $now,
@@ -298,6 +307,20 @@ function challenge_state(PDO $pdo, array $quiz, array $user, array $opts = []): 
                 'amount' => (float)$pending['amount'],
                 'created_at' => (string)$pending['created_at'],
             ] : null,
+            // The checkouts this student has started for this challenge and not
+            // finished. The phone may have been killed in the background, or the
+            // student may have gone to their banking app and come back - the
+            // reference lives here, on the server, so the seat can still be
+            // checked and granted instead of the payment being lost.
+            'pending_paystack' => array_values(array_map(
+                static fn(string $ref, array $bound): array => [
+                    'reference' => $ref,
+                    'amount' => (float)($bound['amount'] ?? 0),
+                    'created_at' => (int)($bound['created'] ?? 0),
+                ],
+                array_keys($pendingRefs),
+                $pendingRefs
+            )),
         ],
     ];
 }
