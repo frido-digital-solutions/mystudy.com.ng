@@ -214,6 +214,60 @@ class Push
     }
 
     /**
+     * What this student has not read yet in this conversation.
+     *
+     * The shade shows one line per conversation, the way a phone conversation
+     * is supposed to look, but that line has to tell the truth: if three
+     * messages are waiting, it says three. So the messages that are unread -
+     * the ones after the last one this student read - are counted and their
+     * text collected, and the notification is built from that.
+     *
+     * @return array{count:int, texts:string[], sender:string}
+     */
+    public function unreadFor(int $conversationId, int $recipientId, int $senderId): array
+    {
+        $read = 0;
+        try {
+            $stmt = $this->pdo->prepare('SELECT last_read_message_id FROM message_reads WHERE conversation_id = ? AND user_id = ?');
+            $stmt->execute([$conversationId, $recipientId]);
+            $read = (int)($stmt->fetchColumn() ?: 0);
+        } catch (Throwable $e) {
+            $read = 0;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT m.body FROM messages m
+             WHERE m.conversation_id = ? AND m.sender_id = ? AND m.id > ?
+               AND m.deleted_for_everyone = 0
+             ORDER BY m.id ASC LIMIT 5'
+        );
+        $stmt->execute([$conversationId, $senderId, $read]);
+        $texts = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $t = trim(preg_replace('/\s+/u', ' ', (string)$row['body']));
+            if ($t === '') $t = '(attachment)';
+            $texts[] = $t;
+        }
+
+        // The count is of everything unread, not only of the few that are
+        // quoted, so "3 new messages" never becomes "2 new messages".
+        $total = count($texts);
+        try {
+            $count = (int)$this->pdo->query(
+                'SELECT COUNT(*) FROM messages m
+                 WHERE m.conversation_id = ' . (int)$conversationId . '
+                   AND m.sender_id = ' . (int)$senderId . '
+                   AND m.id > ' . (int)$read . '
+                   AND m.deleted_for_everyone = 0'
+            )->fetchColumn();
+        } catch (Throwable $e) {
+            $count = $total;
+        }
+
+        return ['count' => max($count, $total), 'texts' => $texts];
+    }
+
+    /**
      * The one call the rest of the app makes for a new message.
      */
     public function notifyNewMessage(int $conversationId, int $senderId, string $body, int $messageId): void
@@ -234,6 +288,32 @@ class Push
         // with a novel. FCM's ceiling is far above this.
         if (mb_strlen($text) > 240) $text = mb_substr($text, 0, 239) . '…';
         if ($text === '') $text = '(attachment)';
+
+        // The shade tells the truth about how much is waiting.
+        //
+        // One message waiting is that message, on its own. Several messages
+        // waiting are several lines - one per message, the way a conversation
+        // reads - under a line that says how many there are. A notice that says
+        // "3 new messages" and then shows none of them is no use to anybody.
+        //
+        // The notice itself stays one notice: the tag below replaces the
+        // previous one for this conversation, so the shade never fills with
+        // three copies of the same conversation.
+        $unread = $this->unreadFor($conversationId, $recipient, $senderId);
+        $unreadCount = (int)($unread['count'] ?? 0);
+        $texts = is_array($unread['texts'] ?? null) ? $unread['texts'] : [];
+        if ($unreadCount > 1 && count($texts) > 1) {
+            $lines = [$unreadCount . ' new messages'];
+            foreach ($texts as $t) {
+                $lines[] = '· ' . $t;
+                if (mb_strlen(implode("\n", $lines)) >= 220) break;
+            }
+            $text = implode("\n", $lines);
+            if (mb_strlen($text) > 240) $text = mb_substr($text, 0, 239) . '…';
+        } elseif ($unreadCount > 1) {
+            $text = $unreadCount . ' new messages · ' . $text;
+            if (mb_strlen($text) > 240) $text = mb_substr($text, 0, 239) . '…';
+        }
 
         $messages = [];
         $picture = api_push_asset_url($from['profile_picture'] ?? null);
@@ -267,6 +347,10 @@ class Push
                     'conversation_id' => (string)$conversationId,
                     'message_id' => (string)$messageId,
                     'sender_id' => (string)$senderId,
+                    // How many messages are waiting in this conversation, so
+                    // the phone can say so even when it draws the notice
+                    // itself.
+                    'unread_count' => (string)$unreadCount,
                     'sender_name' => (string)$from['name'],
                     'picture' => $picture,
                     'screen' => 'conversation',
