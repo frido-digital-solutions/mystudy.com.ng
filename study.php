@@ -19,6 +19,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/seo.php';
 require_once __DIR__ . '/includes/study_schema.php';
+require_once __DIR__ . '/includes/appgate.php';
 require_once __DIR__ . '/models/Study.php';
 
 $examKey   = strtoupper(trim((string)($_GET['exam'] ?? '')));
@@ -373,16 +374,24 @@ seo_jsonld([
     // source - stays behind a clean invitation to sign in, and the invitation
     // remembers the paper, so signing in opens this exact page.
     $isSignedIn = is_logged_in();
-    $freeCount  = 5;
+    $userId     = $isSignedIn ? (int)($_SESSION['user_id'] ?? 0) : null;
+    // The website gives away a taste of the library - a few questions - and
+    // then asks for the app. How many is a setting the admin panel owns.
+    $gate       = msb_app_gate_state($pdo, $userId);
+    $allowance  = $gate['left'];
+    $appLinks   = msb_app_gate_links($pdo);
     $returnTo   = msb_current_path();
+    $readThisPage = 0;
 
     foreach ($papers as $paperIndex => $paper):
       if (!$isSignedIn && $paperIndex > 0) break;   // one paper is enough to show
       $questions = $study->questions((int)$paper['id']);
       if (!$questions) continue;
       $total    = count($questions);
-      $shown    = $isSignedIn ? $questions : array_slice($questions, 0, $freeCount);
+      $shown    = array_slice($questions, 0, $allowance);
       $hidden   = $total - count($shown);
+      $allowance = max(0, $allowance - count($shown));
+      $readThisPage += count($shown);
     ?>
       <article class="st-paper">
         <div class="st-paper-head">
@@ -430,9 +439,9 @@ seo_jsonld([
             </div>
           <?php endforeach; ?>
 
-          <?php if (!$isSignedIn && $hidden > 0): ?>
+          <?php if ($hidden > 0): ?>
             <div class="st-locked">
-              <?php $preview = array_slice($questions, $freeCount, 2); ?>
+              <?php $preview = array_slice($questions, count($shown), 2); ?>
               <?php if ($preview): ?>
                 <div class="st-preview" aria-hidden="true">
                   <?php foreach ($preview as $q): ?>
@@ -447,16 +456,34 @@ seo_jsonld([
               <?php endif; ?>
 
               <div class="st-lock-card">
-                <div class="st-lock-icon"><i class="fas fa-lock"></i></div>
-                <h3>Log in to read the whole paper</h3>
-                <p>Create a free account or log in to view all the full questions and other papers for free.</p>
+                <div class="st-lock-icon"><i class="fas fa-mobile-screen"></i></div>
+                <h3>Keep reading in the MyStudy Base app</h3>
+                <p>
+                  The app has the whole library - every paper, every year, offline - and the
+                  questions you have read follow you there.
+                  <?php if (!$isSignedIn): ?>
+                    You can also create a free account and read more here.
+                  <?php endif; ?>
+                </p>
                 <div class="st-lock-actions">
-                  <a class="st-lock-btn primary" href="<?php echo htmlspecialchars(SITE_URL . '/login.php?return=' . rawurlencode($returnTo)); ?>">
-                    <i class="fas fa-right-to-bracket"></i> Log in
-                  </a>
-                  <a class="st-lock-btn ghost" href="<?php echo htmlspecialchars(SITE_URL . '/register.php?return=' . rawurlencode($returnTo)); ?>">
-                    <i class="fas fa-user-plus"></i> Create a free account
-                  </a>
+                  <?php if ($appLinks['play']): ?>
+                    <a class="st-lock-btn primary" href="<?php echo htmlspecialchars($appLinks['play']); ?>" rel="noopener">
+                      <i class="fab fa-google-play"></i> Get it on Google Play
+                    </a>
+                  <?php endif; ?>
+                  <?php if ($appLinks['apk']): ?>
+                    <a class="st-lock-btn ghost" href="<?php echo htmlspecialchars($appLinks['apk']); ?>">
+                      <i class="fas fa-download"></i> Download the APK
+                    </a>
+                  <?php endif; ?>
+                  <?php if (!$isSignedIn): ?>
+                    <a class="st-lock-btn ghost" href="<?php echo htmlspecialchars(SITE_URL . '/login.php?return=' . rawurlencode($returnTo)); ?>">
+                      <i class="fas fa-right-to-bracket"></i> Log in
+                    </a>
+                    <a class="st-lock-btn ghost" href="<?php echo htmlspecialchars(SITE_URL . '/register.php?return=' . rawurlencode($returnTo)); ?>">
+                      <i class="fas fa-user-plus"></i> Create a free account
+                    </a>
+                  <?php endif; ?>
                 </div>
               </div>
             </div>
@@ -464,6 +491,14 @@ seo_jsonld([
         </div>
       </article>
     <?php endforeach; ?>
+
+    <?php
+    // The questions that were actually read are remembered, so the website
+    // knows how much of the free taste is left.
+    if ($readThisPage > 0) {
+        msb_app_gate_add($pdo, $userId, $readThisPage);
+    }
+    ?>
   <?php endif; ?>
 
   <div class="st-cta">

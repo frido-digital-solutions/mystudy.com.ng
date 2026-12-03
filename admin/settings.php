@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/adlock.php';
 require_admin();
 
 if (!admin_can('settings')) {
@@ -64,7 +65,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'social_linkedin' => trim($_POST['social_linkedin'] ?? ''),
             'payment_bank_name' => trim($_POST['payment_bank_name'] ?? ''),
             'payment_account_name' => trim($_POST['payment_account_name'] ?? ''),
-            'payment_account_number' => $payment_account_number
+            'payment_account_number' => $payment_account_number,
+            'app_play_link' => trim($_POST['app_play_link'] ?? ''),
+            'app_apk_link' => trim($_POST['app_apk_link'] ?? ''),
+            'app_gate_guest_questions' => max(0, (int)($_POST['app_gate_guest_questions'] ?? 5)),
+            'app_gate_member_questions' => max(0, (int)($_POST['app_gate_member_questions'] ?? 25)),
+            // The locked subjects are typed as one per line - "slug | Name | hours" -
+            // and stored as JSON, which is the shape the app and the API read.
+            'ad_locked_subjects' => msb_ad_locked_subjects_json((string)($_POST['ad_locked_subjects'] ?? ''))
         ];
         
         foreach ($settingsData as $key => $value) {
@@ -164,6 +172,7 @@ include __DIR__ . '/includes/header.php';
         <a href="#sec-social">Social Links</a>
         <a href="#sec-contact">Contact &amp; SEO</a>
         <a href="#sec-users">Users &amp; System</a>
+        <a href="#sec-app">The App &amp; Ads</a>
         <a href="#sec-logo">Logo</a>
       </div>
 
@@ -462,6 +471,82 @@ include __DIR__ . '/includes/header.php';
                 <input type="file" class="form-control" id="site_logo" name="site_logo" accept="image/*">
                 <div class="form-text">PNG, JPG, GIF, SVG or WebP, max 2MB. Used as the site logo in the header and browser tab, and on certificates and emails. Leave unset to keep the graduation-cap icon.</div>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- The app, the gate and the advertisements -->
+      <div class="row" id="sec-app">
+        <div class="col-lg-6 mb-4">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom py-3">
+              <h5 class="mb-0"><i class="fas fa-mobile-screen me-2 text-primary"></i> The App</h5>
+            </div>
+            <div class="card-body">
+              <div class="alert alert-success py-2 small mb-3">
+                <i class="fas fa-check-circle me-1"></i>
+                These two links are the ones the website shows when it asks a student to come to
+                the app, and the ones the app shows on a locked screen. Leave a field empty to
+                hide that button.
+              </div>
+              <div class="mb-3">
+                <label for="app_play_link" class="form-label">Google Play link</label>
+                <input type="url" class="form-control" id="app_play_link" name="app_play_link"
+                       placeholder="https://play.google.com/store/apps/details?id=ng.mystudybase.app"
+                       value="<?php echo htmlspecialchars($settings['app_play_link'] ?? ''); ?>">
+              </div>
+              <div class="mb-3">
+                <label for="app_apk_link" class="form-label">APK download link</label>
+                <input type="url" class="form-control" id="app_apk_link" name="app_apk_link"
+                       placeholder="https://mystudy.com.ng/downloads/app.apk"
+                       value="<?php echo htmlspecialchars($settings['app_apk_link'] ?? ''); ?>">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom py-3">
+              <h5 class="mb-0"><i class="fas fa-lock me-2 text-warning"></i> How much the website gives away</h5>
+            </div>
+            <div class="card-body">
+              <div class="alert alert-success py-2 small mb-3">
+                <i class="fas fa-check-circle me-1"></i>
+                A visitor may read this many questions on the website; after that the paper
+                stops and the student is asked to download the app. A signed-in student gets
+                their own allowance, kept against their account.
+              </div>
+              <div class="mb-3">
+                <label for="app_gate_guest_questions" class="form-label">Questions for a visitor (not signed in)</label>
+                <input type="number" min="0" class="form-control" id="app_gate_guest_questions" name="app_gate_guest_questions"
+                       value="<?php echo (int)($settings['app_gate_guest_questions'] ?? 5); ?>">
+              </div>
+              <div class="mb-3">
+                <label for="app_gate_member_questions" class="form-label">Questions for a signed-in student</label>
+                <input type="number" min="0" class="form-control" id="app_gate_member_questions" name="app_gate_member_questions"
+                       value="<?php echo (int)($settings['app_gate_member_questions'] ?? 25); ?>">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-12 mb-4">
+          <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom py-3">
+              <h5 class="mb-0"><i class="fas fa-ad me-2 text-success"></i> Subjects the advertisement opens</h5>
+            </div>
+            <div class="card-body">
+              <div class="alert alert-success py-2 small mb-3">
+                <i class="fas fa-check-circle me-1"></i>
+                One subject per line, as <strong>slug | Name | hours</strong>. The slug is the one the
+                library uses (english-language, mathematics). The hours are how long one
+                advertisement opens that subject for - the student watches one advertisement and
+                reads that subject for that many hours. Leave the box empty and no subject is locked.
+              </div>
+              <textarea class="form-control" id="ad_locked_subjects" name="ad_locked_subjects" rows="5"
+                        placeholder="english-language | English Language | 24&#10;mathematics | Mathematics | 12"><?php echo htmlspecialchars(msb_ad_locked_subjects_text($settings['ad_locked_subjects'] ?? '')); ?></textarea>
             </div>
           </div>
         </div>
