@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/image.php';
 
 header('Content-Type: application/json');
 
@@ -56,6 +57,15 @@ try {
     if (!move_uploaded_file($file['tmp_name'], $dest)) {
         echo json_encode(['success' => false, 'error' => 'Failed to save image.']);
         exit;
+    }
+
+    // The picture is made small enough to travel before it is kept.
+    if (msb_image_shrink_uploaded($dest) && msb_image_mime($dest) === 'image/jpeg') {
+        $smaller = $uploadDir . uniqid('post_inline_', true) . '.jpg';
+        if (@rename($dest, $smaller)) {
+            $dest = $smaller;
+            $newName = basename($smaller);
+        }
     }
 
     $relativePath = 'assets/uploads/posts/' . $newName;

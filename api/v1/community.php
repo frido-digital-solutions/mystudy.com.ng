@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/_bootstrap.php';
+require_once __DIR__ . '/../../includes/image.php';
 require_once __DIR__ . '/../../models/Discussion.php';
 require_once __DIR__ . '/../../models/Gamification.php';
 require_once __DIR__ . '/../../models/Message.php';
@@ -204,8 +205,8 @@ function community_upload(string $field): ?string {
     if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
         api_err('upload_failed', 'That was not a real upload.', 400);
     }
-    if ((int)($file['size'] ?? 0) > 1048576 || filesize($file['tmp_name']) > 1048576) {
-        api_err('upload_too_large', 'Image exceeds maximum allowed size of 1MB.', 400);
+    if ((int)($file['size'] ?? 0) > 8388608 || filesize($file['tmp_name']) > 8388608) {
+        api_err('upload_too_large', 'That image is over 8MB. Pick a smaller one.', 400);
     }
 
     $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp'];
@@ -220,10 +221,19 @@ function community_upload(string $field): ?string {
     }
 
     $filename = uniqid('disc_', true) . '_' . time() . '.' . $allowed[$mime];
-    if (!move_uploaded_file($file['tmp_name'], $uploadDir . $filename)) {
+    $saved = $uploadDir . $filename;
+    if (!move_uploaded_file($file['tmp_name'], $saved)) {
         api_err('upload_failed', 'Failed to save the uploaded image.', 500);
     }
-    return 'uploads/discussions/' . $filename;
+    // The picture is made small enough to travel: the site shows it at a few
+    // hundred pixels wide, and nobody needs eight megabytes for that.
+    if (msb_image_shrink_uploaded($saved) && msb_image_mime($saved) === 'image/jpeg') {
+        $smaller = $uploadDir . uniqid('disc_', true) . '_' . time() . '.jpg';
+        if (@rename($saved, $smaller)) {
+            $saved = $smaller;
+        }
+    }
+    return 'uploads/discussions/' . basename($saved);
 }
 
 /** Every write the community can do, mirroring api_discussion.php action for action. */

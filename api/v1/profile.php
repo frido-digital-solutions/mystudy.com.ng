@@ -7,6 +7,7 @@
  * switches with their stored values, and the lists the pickers need.
  *
  * POST applies the website's contract unchanged: name is required, email must
+require_once __DIR__ . '/../../includes/image.php';
  * be valid and nobody else's, the password block is only checked when the
  * person actually typed in it, the avatar is JPG/PNG/GIF under 2MB and the old
  * file is deleted, and the switches are stored exactly where the website
@@ -79,7 +80,7 @@ $payload = [
     'privacy' => $privacy,
     'universities' => array_values(array_unique(array_merge($universityNames, ['Other']))),
     'levels' => array_values(array_diff($levels, [''])),
-    'avatar' => ['max_bytes' => 2 * 1024 * 1024, 'extensions' => ['jpg', 'jpeg', 'png', 'gif']],
+    'avatar' => ['max_bytes' => 8 * 1024 * 1024, 'extensions' => ['jpg', 'jpeg', 'png', 'gif']],
     'support_email' => site_setting('support_email', ADMIN_EMAIL),
 ];
 
@@ -204,7 +205,7 @@ if ($avatarField !== null) {
                 ? 'The photo could not be read. Please choose a JPG, PNG or GIF photo and try again.'
                 : 'That file is a ' . $mime . ' file. Please choose a JPG, PNG or GIF photo instead.';
         } elseif ((int)($file['size'] ?? 0) > $payload['avatar']['max_bytes']) {
-            $errors['picture'] = 'The photo is ' . round(((int)$file['size'] / 1048576), 1) . 'MB. It must be less than 2MB.';
+            $errors['picture'] = 'The photo is ' . round(((int)$file['size'] / 1048576), 1) . 'MB. It must be less than 8MB.';
         } else {
             $avatarExt = $allowedTypes[$mime];
         }
@@ -229,6 +230,14 @@ if ($avatarField !== null) {
     $ext = $avatarExt;
     $filename = bin2hex(random_bytes(8)) . '.' . $ext;
     if (move_uploaded_file($file['tmp_name'], $dir . $filename)) {
+        // The photo is made small enough to travel before it is kept.
+        if (msb_image_shrink_uploaded($dir . $filename) && msb_image_mime($dir . $filename) === 'image/jpeg') {
+            $smaller = $dir . bin2hex(random_bytes(8)) . '.jpg';
+            if (@rename($dir . $filename, $smaller)) {
+                @unlink($dir . $filename);
+                $filename = basename($smaller);
+            }
+        }
         // Same tidy-up the website does: the replaced photo goes, the placeholder stays.
         $old = (string)($model->profile_picture ?? '');
         if ($old !== '' && strpos($old, 'default-avatar') === false && is_file(ROOT_PATH . '/' . $old)) {

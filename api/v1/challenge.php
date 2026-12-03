@@ -18,6 +18,7 @@
  */
 
 require_once __DIR__ . '/_bootstrap.php';
+require_once __DIR__ . '/../../includes/image.php';
 require_once __DIR__ . '/../../models/Quiz.php';
 require_once __DIR__ . '/../../models/QuizAttempt.php';
 require_once __DIR__ . '/../../models/Payment.php';
@@ -531,8 +532,8 @@ if ($action === 'receipt') {
         api_err('no_file', 'Please attach a valid receipt file.');
     }
     $file = $_FILES['receipt'];
-    if ($file['size'] > 1 * 1024 * 1024) {
-        api_err('file_too_large', 'File size exceeds the 1MB limit.');
+    if ($file['size'] > 8 * 1024 * 1024) {
+        api_err('file_too_large', 'That file is over 8MB. Pick a smaller one.');
     }
     if (!in_array($file['type'], ['image/jpeg', 'image/png', 'application/pdf'], true)) {
         api_err('bad_type', 'Invalid file type. Only JPG, PNG and PDF are allowed.');
@@ -549,6 +550,16 @@ if ($action === 'receipt') {
     $newFileName = 'rcpt_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     if (!move_uploaded_file($file['tmp_name'], $uploadDir . $newFileName)) {
         api_err('save_failed', 'Failed to save the uploaded file.', 500);
+    }
+    // A receipt that is a picture is made small enough to travel. A PDF is
+    // left exactly as it is.
+    if ($ext === 'jpg' || $ext === 'jpeg' || $ext === 'png') {
+        if (msb_image_shrink_uploaded($uploadDir . $newFileName) && msb_image_mime($uploadDir . $newFileName) === 'image/jpeg') {
+            $smaller = $uploadDir . 'rcpt_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.jpg';
+            if (@rename($uploadDir . $newFileName, $smaller)) {
+                $newFileName = basename($smaller);
+            }
+        }
     }
 
     $paymentModel->recordPayment($userId, $quizId, $fee, 'MANUAL-' . $userId . '-' . time(), 'pending', '/assets/uploads/receipts/' . $newFileName);

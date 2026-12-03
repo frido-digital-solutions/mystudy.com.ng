@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/includes/image.php';
 require_once __DIR__ . '/models/Discussion.php';
 require_once __DIR__ . '/models/Gamification.php';
 require_once __DIR__ . '/models/Notification.php';
@@ -35,9 +36,9 @@ function handleDiscussionUpload($fileArray) {
         throw new Exception("Invalid upload.");
     }
 
-    // 1MB max
-    if ($fileArray['size'] > 1048576 || filesize($fileArray['tmp_name']) > 1048576) {
-        throw new Exception("Image exceeds maximum allowed size of 1MB.");
+    // 8MB in, and then the picture is made small before it is kept.
+    if ($fileArray['size'] > 8388608 || filesize($fileArray['tmp_name']) > 8388608) {
+        throw new Exception("That image is over 8MB. Pick a smaller one.");
     }
 
     // Sniff the real file content; the client-supplied type/name are never trusted.
@@ -62,7 +63,15 @@ function handleDiscussionUpload($fileArray) {
     $targetPath = $uploadDir . $filename;
 
     if (move_uploaded_file($fileArray['tmp_name'], $targetPath)) {
-        return 'uploads/discussions/' . $filename;
+        // The picture is made small enough to travel: the site shows it at a
+        // few hundred pixels wide, and nobody needs eight megabytes for that.
+        if (msb_image_shrink_uploaded($targetPath) && msb_image_mime($targetPath) === 'image/jpeg') {
+            $smaller = $uploadDir . uniqid('disc_', true) . '_' . time() . '.jpg';
+            if (@rename($targetPath, $smaller)) {
+                $targetPath = $smaller;
+            }
+        }
+        return 'uploads/discussions/' . basename($targetPath);
     }
 
     throw new Exception("Failed to save the uploaded image.");
