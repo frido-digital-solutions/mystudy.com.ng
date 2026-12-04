@@ -57,6 +57,75 @@ function msb_ad_locked_subjects_json(string $text): string
 }
 
 /**
+ * Save the subjects the panel ticked.
+ *
+ * The panel shows one examination at a time, but the setting is one list for
+ * the whole site - so the subjects of the other examinations are kept exactly
+ * as they were, and only the ones on screen are replaced.
+ *
+ * @param PDO $pdo
+ * @param string $exam the examination whose subjects were on screen
+ * @param array $slugs the subjects that were ticked
+ * @param array $hours slug => hours
+ * @return string the JSON that is stored
+ */
+function msb_ad_locked_subjects_save(PDO $pdo, string $exam, array $slugs, array $hours): string
+{
+    $exam = strtoupper(trim($exam));
+    if ($exam === '') $exam = 'JAMB';
+
+    // The subjects of that examination, and their names.
+    $onScreen = [];
+    try {
+        require_once __DIR__ . '/../models/Study.php';
+        $study = new Study($pdo);
+        foreach ($study->subjects($exam) as $row) {
+            $slug = trim((string)($row['subject_slug'] ?? ''));
+            if ($slug === '') continue;
+            $onScreen[$slug] = trim((string)($row['subject_name'] ?? '')) ?: ucfirst(str_replace('-', ' ', $slug));
+        }
+    } catch (Throwable $e) {
+        $onScreen = [];
+    }
+
+    // What is stored already.
+    $existing = [];
+    $decoded = json_decode((string)adlock_setting($pdo, 'ad_locked_subjects'), true);
+    if (is_array($decoded)) {
+        foreach ($decoded as $row) {
+            if (!is_array($row)) continue;
+            $slug = trim((string)($row['slug'] ?? ''));
+            if ($slug === '') continue;
+            $existing[$slug] = [
+                'slug'  => $slug,
+                'label' => trim((string)($row['label'] ?? $slug)) ?: $slug,
+                'hours' => (int)($row['hours'] ?? 24) ?: 24,
+            ];
+        }
+    }
+
+    // The subjects of the other examinations stay as they were.
+    $rows = [];
+    foreach ($existing as $slug => $row) {
+        if (!isset($onScreen[$slug])) $rows[] = $row;
+    }
+
+    // The ones ticked on screen.
+    foreach ($slugs as $slug) {
+        $slug = trim((string)$slug);
+        if ($slug === '') continue;
+        $hoursValue = (int)($hours[$slug] ?? 24);
+        $rows[] = [
+            'slug'  => $slug,
+            'label' => $onScreen[$slug] ?? ($existing[$slug]['label'] ?? $slug),
+            'hours' => $hoursValue > 0 ? $hoursValue : 24,
+        ];
+    }
+
+    return (string)json_encode(array_values($rows));
+}
+
+/**
  * The same list, as the lines the panel shows.
  */
 function msb_ad_locked_subjects_text(?string $json): string

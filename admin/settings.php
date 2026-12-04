@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/adlock.php';
+require_once __DIR__ . '/../includes/study_schema.php';
+require_once __DIR__ . '/../models/Study.php';
 require_admin();
 
 if (!admin_can('settings')) {
@@ -70,9 +72,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'app_apk_link' => trim($_POST['app_apk_link'] ?? ''),
             'app_gate_guest_questions' => max(0, (int)($_POST['app_gate_guest_questions'] ?? 5)),
             'app_gate_member_questions' => max(0, (int)($_POST['app_gate_member_questions'] ?? 25)),
-            // The locked subjects are typed as one per line - "slug | Name | hours" -
-            // and stored as JSON, which is the shape the app and the API read.
-            'ad_locked_subjects' => msb_ad_locked_subjects_json((string)($_POST['ad_locked_subjects'] ?? ''))
+            // The locked subjects are picked in the panel: an examination, then
+            // the subjects of it, each with a tick and its own number of hours.
+            // They are stored as JSON, which is the shape the app and the API
+            // read.
+            'ad_locked_subjects' => msb_ad_locked_subjects_save(
+                $pdo,
+                (string)($_POST['ad_locked_exam'] ?? 'JAMB'),
+                (array)($_POST['lock_subject'] ?? []),
+                (array)($_POST['lock_hours'] ?? [])
+            )
         ];
         
         foreach ($settingsData as $key => $value) {
@@ -136,6 +145,29 @@ try {
     ];
     foreach (array_keys(site_social_networks()) as $network) {
         $settings['social_' . $network] = '';
+    }
+}
+
+// The examination whose subjects are being picked. JAMB, WAEC or NECO.
+$adExam = strtoupper(trim((string)($_GET['ads_exam'] ?? 'JAMB')));
+if (!in_array($adExam, ['JAMB', 'WAEC', 'NECO'], true)) $adExam = 'JAMB';
+
+// The subjects of that examination, and the ones that are locked already.
+$adSubjects = [];
+try {
+    msb_ensure_study_tables($pdo);
+    $studyModel = new Study($pdo);
+    $adSubjects = $studyModel->subjects($adExam);
+} catch (Throwable $e) {
+    $adSubjects = [];
+}
+$adLocked = [];
+$adDecoded = json_decode((string)($settings['ad_locked_subjects'] ?? ''), true);
+if (is_array($adDecoded)) {
+    foreach ($adDecoded as $row) {
+        if (is_array($row) && trim((string)($row['slug'] ?? '')) !== '') {
+            $adLocked[(string)$row['slug']] = (int)($row['hours'] ?? 24);
+        }
     }
 }
 
@@ -540,13 +572,69 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body">
               <div class="alert alert-success py-2 small mb-3">
                 <i class="fas fa-check-circle me-1"></i>
-                One subject per line, as <strong>slug | Name | hours</strong>. The slug is the one the
-                library uses (english-language, mathematics). The hours are how long one
-                advertisement opens that subject for - the student watches one advertisement and
-                reads that subject for that many hours. Leave the box empty and no subject is locked.
+                Choose an examination, tick the subjects you want locked, and say how many hours one
+                advertisement opens them for. A locked subject asks the student to watch a short
+                advertisement before it opens; the hours are how long it stays open. The subjects of
+                the other examinations are left exactly as they are.
               </div>
-              <textarea class="form-control" id="ad_locked_subjects" name="ad_locked_subjects" rows="5"
-                        placeholder="english-language | English Language | 24&#10;mathematics | Mathematics | 12"><?php echo htmlspecialchars(msb_ad_locked_subjects_text($settings['ad_locked_subjects'] ?? '')); ?></textarea>
+
+              <ul class="nav nav-pills mb-3">
+                <?php foreach (['JAMB', 'WAEC', 'NECO'] as $tab): ?>
+                  <li class="nav-item">
+                    <a class="nav-link<?php echo $adExam === $tab ? ' active' : ''; ?>"
+                       href="<?php echo htmlspecialchars(SITE_URL . '/admin/settings.php?ads_exam=' . $tab . '#sec-app'); ?>">
+                      <?php echo htmlspecialchars($tab); ?>
+                    </a>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+
+              <input type="hidden" name="ad_locked_exam" value="<?php echo htmlspecialchars($adExam); ?>">
+
+              <?php if (!$adSubjects): ?>
+                <div class="alert alert-warning py-2 small mb-0">
+                  <i class="fas fa-exclamation-triangle me-1"></i>
+                  There are no <?php echo htmlspecialchars($adExam); ?> papers in the library yet, so there
+                  is nothing to pick. Add the papers first and they will appear here.
+                </div>
+              <?php else: ?>
+                <div class="row">
+                  <?php foreach ($adSubjects as $row):
+                    $slug = trim((string)($row['subject_slug'] ?? ''));
+                    if ($slug === '') continue;
+                    $name = trim((string)($row['subject_name'] ?? '')) ?: ucfirst(str_replace('-', ' ', $slug));
+                    $isLocked = isset($adLocked[$slug]);
+                    $lockedHours = (int)($adLocked[$slug] ?? 24);
+                  ?>
+                    <div class="col-md-6 col-lg-4 mb-2">
+                      <div class="border rounded p-2 h-100 d-flex align-items-center gap-2">
+                        <div class="form-check mb-0">
+                          <input class="form-check-input" type="checkbox" name="lock_subject[]"
+                                 id="lock_<?php echo htmlspecialchars($slug); ?>"
+                                 value="<?php echo htmlspecialchars($slug); ?>"
+                                 <?php echo $isLocked ? 'checked' : ''; ?>>
+                        </div>
+                        <label class="mb-0 flex-grow-1 small"
+                               for="lock_<?php echo htmlspecialchars($slug); ?>"
+                               title="<?php echo htmlspecialchars($name); ?>">
+                          <?php echo htmlspecialchars($name); ?>
+                        </label>
+                        <div class="input-group input-group-sm" style="width: 96px;">
+                          <input type="number" min="1" max="720" class="form-control form-control-sm"
+                                 name="lock_hours[<?php echo htmlspecialchars($slug); ?>]"
+                                 aria-label="Hours for <?php echo htmlspecialchars($name); ?>"
+                                 value="<?php echo $lockedHours; ?>">
+                          <span class="input-group-text">hrs</span>
+                        </div>
+                      </div>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+                <div class="form-text mt-2">
+                  A subject ticked here is locked in every examination where it appears, because the
+                  lock is on the subject itself. Unticking it opens it for everyone again.
+                </div>
+              <?php endif; ?>
             </div>
           </div>
         </div>
