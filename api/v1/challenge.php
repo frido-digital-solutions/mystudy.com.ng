@@ -25,6 +25,7 @@ require_once __DIR__ . '/../../models/Payment.php';
 require_once __DIR__ . '/../../models/AccessCode.php';
 require_once __DIR__ . '/../../models/Gamification.php';
 require_once __DIR__ . '/../../models/Notification.php';
+require_once __DIR__ . '/../../includes/adentry.php';
 require_once __DIR__ . '/_challenge.php';
 
 $user = api_auth();
@@ -176,6 +177,9 @@ function challenge_state(PDO $pdo, array $quiz, array $user, array $opts = []): 
     $isChallenge = ($quiz['mode'] ?? 'normal') === 'challenge';
     $fee = (float)($quiz['entry_fee'] ?? 0);
     $isPaid = !empty($quiz['is_paid']) && $fee > 0;
+    // How this set is opened: free, by fee, or by advertisement.
+    $entryMode = msb_entry_mode($quiz);
+    $isAd = ($entryMode === 'ad');
 
     // The card fields, in the same shape the home feed and the carousel use.
     $materials = api_home_challenge_materials($pdo, [$id]);
@@ -207,7 +211,19 @@ function challenge_state(PDO $pdo, array $quiz, array $user, array $opts = []): 
     // Access, exactly as quiz_special.php grants it.
     $hasAccess = false;
     $code = '';
-    if ($isPaid) {
+    if ($isAd) {
+        // Opened by advertisement: the seat belongs to the student who
+        // watched, and to nobody else.
+        $hasAccess = msb_ad_entry_has($pdo, $userId, $id)
+            || $paymentModel->hasPaid($userId, $id)
+            || $accessCodeModel->hasUserUsedACodeForQuiz($userId, $id);
+        if ($hasAccess && $isChallenge && !$joined) {
+            try {
+                $pdo->prepare('INSERT IGNORE INTO challenge_participants (quiz_id, user_id) VALUES (?, ?)')->execute([$id, $userId]);
+                $joined = true;
+            } catch (Throwable $e) { /* the seat is a courtesy, the access is not */ }
+        }
+    } elseif ($isPaid) {
         $hasAccess = $paymentModel->hasPaid($userId, $id) || $accessCodeModel->hasUserUsedACodeForQuiz($userId, $id);
         if ($hasAccess) {
             $code = (string)($accessCodeModel->getCodeForUser($userId, $id) ?? '');
@@ -286,6 +302,8 @@ function challenge_state(PDO $pdo, array $quiz, array $user, array $opts = []): 
             'is_challenge' => $isChallenge,
             'is_paid' => $isPaid,
             'entry_fee' => $isPaid ? $fee : 0.0,
+            'entry_mode' => $entryMode,
+            'entry_by_ad' => $isAd,
             'type' => $quizType,
             'access_code_set' => trim((string)($quiz['access_code'] ?? '')) !== '',
         ],
@@ -297,6 +315,7 @@ function challenge_state(PDO $pdo, array $quiz, array $user, array $opts = []): 
             'joined' => $joined,
             'attempted' => $hasAttempted,
             'full' => (bool)$isFull,
+            'entry_mode' => $entryMode,
             'blocked' => $blocked,
         ],
         'attempt' => $attempt,
@@ -345,20 +364,55 @@ if (!$isPost) {
 $action = api_field($in, 'action');
 $fee = (float)($quiz['entry_fee'] ?? 0);
 $isPaid = !empty($quiz['is_paid']) && $fee > 0;
+$entryMode = msb_entry_mode($quiz);
+$isAd = ($entryMode === 'ad');
 
 // The website shows these students the door, not the forms. `verify` stays
 // open: it only recovers money already captured, never sells a new seat.
-if (in_array($action, ['join', 'redeem', 'pay_init', 'receipt'], true)) {
+if (in_array($action, ['join', 'redeem', 'pay_init', 'receipt', 'ad_entry'], true)) {
     $entryBlocked = challenge_entry_blocked($pdo, $quiz, $user);
     if ($entryBlocked !== null) {
         api_err($entryBlocked['code'], $entryBlocked['message'], 403);
     }
 }
 
+// ───────────────────────────────────────────── enter by watching an ad ────────
+if ($action === 'ad_entry') {
+    if (!$isAd) {
+        api_err('not_available', 'This set is not entered by watching an advertisement.');
+    }
+    if ($attemptModel->hasAttempted($quizId, $userId)) {
+        api_err('already_taken', 'You have already sat this challenge. Its result is in My Quizzes.', 409);
+    }
+    $max = !empty($quiz['max_participants']) ? (int)$quiz['max_participants'] : null;
+    if ($max && challenge_participant_count($pdo, $quizId) >= $max) {
+        api_err('full', 'This challenge is full - every seat is taken.');
+    }
+
+    // The claim token is the one the phone handed to Google, so Google's own
+    // callback can find this seat later and confirm it.
+    $claim = trim((string)api_field($in, 'claim_token'));
+    if ($claim === '') {
+        $claim = bin2hex(random_bytes(12));
+    }
+    $granted = msb_ad_entry_grant($pdo, $userId, $quizId, [
+        'claim_token' => $claim,
+        'transaction_id' => trim((string)api_field($in, 'transaction_id')),
+        'ad_unit' => trim((string)api_field($in, 'ad_unit')),
+    ]);
+    if (empty($granted['ok'])) {
+        api_err('ad_entry_failed', 'The advertisement could not be recorded. Please try again.', 500);
+    }
+
+    api_out(challenge_state($pdo, $quiz, $user, ['skip_reconcile' => true]));
+}
+
 // ─────────────────────────────────────────────────────────── join (free) ──────
 if ($action === 'join') {
-    if (!$isChallenge || $isPaid) {
-        api_err('not_joinable', 'This challenge is entered by payment or access code, not a waitlist.');
+    if (!$isChallenge || $isPaid || $isAd) {
+        api_err('not_joinable', $isAd
+            ? 'This challenge is entered by watching an advertisement, not a waitlist.'
+            : 'This challenge is entered by payment or access code, not a waitlist.');
     }
     $max = !empty($quiz['max_participants']) ? (int)$quiz['max_participants'] : null;
     if ($max && challenge_participant_count($pdo, $quizId) >= $max) {

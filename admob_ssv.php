@@ -23,6 +23,7 @@
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/models/AdLock.php';
+require_once __DIR__ . '/models/AdEntry.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -148,8 +149,14 @@ if (!admob_signature_ok($query, $signature, $keys)) {
 $model = new AdLock($pdo);
 $confirmed = $model->confirm($transactionId, $claimToken);
 
+// The same callback confirms a seat won by watching an advertisement.
+$entryModel = new AdEntry($pdo);
+$entryConfirmed = $entryModel->confirm($transactionId, $claimToken);
+
 echo json_encode([
     'ok' => true,
-    'confirmed' => $confirmed,
+    'confirmed' => $confirmed || $entryConfirmed,
+    'unlock_confirmed' => $confirmed,
+    'entry_confirmed' => $entryConfirmed,
     'transaction_id' => $transactionId,
 ]);

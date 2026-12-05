@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/../../models/Gamification.php';
+require_once __DIR__ . '/../../includes/adentry.php';
 
 /**
  * The three doors quiz.php walks through before it prints a question: who the
@@ -40,7 +41,12 @@ function quiz_gate(PDO $pdo, array $quiz, array $user): array
         require_once __DIR__ . '/../../models/AccessCode.php';
         $paid = (new Payment($pdo))->hasPaid($userId, (int)$quiz['id'])
             || (new AccessCode($pdo))->hasUserUsedACodeForQuiz($userId, (int)$quiz['id']);
-        if (!$paid) {
+        if (!$paid && !msb_ad_entry_has($pdo, $userId, (int)$quiz['id'])) {
+            // A set opened by advertisement asks for the advertisement, and
+            // says so in its own words, so the phone can offer it.
+            if (msb_entry_mode($quiz) === 'ad') {
+                return ['no', 'ad_entry', 'Watch a short advertisement to open this one.', (int)$quiz['id']];
+            }
             return ['no', 'paywall', 'This quiz needs entry payment.', (int)$quiz['id']];
         }
     }

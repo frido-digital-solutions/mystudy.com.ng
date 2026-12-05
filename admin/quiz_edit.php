@@ -85,6 +85,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'exam_types' => (in_array(trim($_POST['type'] ?? ''), ['secondary','both'])) ? (isset($_POST['exam_types']) && is_array($_POST['exam_types']) ? implode(',', $_POST['exam_types']) : '') : null,
     ];
 
+    // How students enter: free, a fee, or an advertisement. An older form that
+    // does not send the choice keeps the set exactly as it already was, so an
+    // old screen can never quietly open a paid set for free.
+    $entryMode = trim((string)($_POST['entry_mode'] ?? ''));
+    if (!in_array($entryMode, ['free', 'fee', 'ad'], true)) {
+        $entryMode = !empty($quiz['entry_by_ad']) ? 'ad' : (!empty($quiz['is_paid']) ? 'fee' : 'free');
+    }
+    if ($entryMode === 'ad') {
+        $payload['is_paid'] = 1;
+        $payload['entry_by_ad'] = 1;
+        $payload['entry_fee'] = null;
+    } elseif ($entryMode === 'fee') {
+        $payload['is_paid'] = 1;
+        $payload['entry_by_ad'] = 0;
+    } else {
+        $payload['is_paid'] = 0;
+        $payload['entry_by_ad'] = 0;
+        $payload['entry_fee'] = null;
+    }
+
     if ($payload['title'] === '') { $errors[] = 'Title is required.'; }
     // Auto-derive level from type
     if (!in_array($payload['type'], ['secondary','university','both'], true)) { $errors[] = 'Target Students must be secondary, university, or both.'; }
@@ -431,21 +451,37 @@ include __DIR__ . '/includes/header.php';
             <input type="text" class="form-control" name="prize_text" placeholder="e.g., Top 3 get Free Data" value="<?php echo htmlspecialchars($quiz['prize_text'] ?? ''); ?>">
           </div>
           
-          <!-- Paid Quiz Section -->
+          <!-- Entry Section: free, a fee, or an advertisement -->
+          <?php
+          $entryModeCurrent = !empty($quiz['entry_by_ad']) ? 'ad' : (!empty($quiz['is_paid']) ? 'fee' : 'free');
+          if (!empty($_POST['entry_mode']) && in_array($_POST['entry_mode'], ['free', 'fee', 'ad'], true)) {
+              $entryModeCurrent = $_POST['entry_mode'];
+          }
+          ?>
           <div class="col-12 mt-3">
             <div class="p-3 rounded" style="background: rgba(16,185,129,0.05); border: 1px solid rgba(16,185,129,0.15);">
-              <div class="form-check form-switch mb-2">
-                <input class="form-check-input" type="checkbox" id="isPaid" name="is_paid" value="1" <?php echo !empty($quiz['is_paid']) ? 'checked' : ''; ?>>
-                <label class="form-check-label fw-bold" for="isPaid"><i class="fas fa-lock me-1"></i> Requires Entry Fee to Join</label>
+              <label class="form-label fw-bold"><i class="fas fa-door-open me-1"></i> How do students enter this <?php echo ($quiz['mode'] ?? 'normal') === 'challenge' ? 'challenge' : 'quiz'; ?>?</label>
+              <div class="form-check mt-1">
+                <input class="form-check-input" type="radio" name="entry_mode" id="entryFree" value="free" <?php echo $entryModeCurrent === 'free' ? 'checked' : ''; ?>>
+                <label class="form-check-label" for="entryFree">Free - anyone may enter</label>
               </div>
-              <div id="entryFeeWrap" style="display: <?php echo !empty($quiz['is_paid']) ? '' : 'none'; ?>;">
+              <div class="form-check mt-1">
+                <input class="form-check-input" type="radio" name="entry_mode" id="entryFee" value="fee" <?php echo $entryModeCurrent === 'fee' ? 'checked' : ''; ?>>
+                <label class="form-check-label" for="entryFee"><i class="fas fa-lock me-1"></i> Pay a fee to enter</label>
+              </div>
+              <div class="form-check mt-1">
+                <input class="form-check-input" type="radio" name="entry_mode" id="entryAd" value="ad" <?php echo $entryModeCurrent === 'ad' ? 'checked' : ''; ?>>
+                <label class="form-check-label" for="entryAd"><i class="fas fa-circle-play me-1"></i> Watch an advertisement to enter</label>
+              </div>
+              <div id="entryFeeWrap" style="display: <?php echo $entryModeCurrent === 'fee' ? '' : 'none'; ?>;">
                 <div class="row g-2 mt-1">
                   <div class="col-md-6">
                     <label class="form-label">Entry Fee (₦)</label>
-                    <input type="number" class="form-control" name="entry_fee" step="0.01" min="0" placeholder="e.g. 500" value="<?php echo htmlspecialchars($quiz['entry_fee'] ?? ''); ?>">
+                    <input type="number" class="form-control" name="entry_fee" step="0.01" min="0" placeholder="e.g. 500" value="<?php echo htmlspecialchars((string)($quiz['entry_fee'] ?? '')); ?>">
                   </div>
                 </div>
               </div>
+              <p class="text-muted small mb-0 mt-2">With an advertisement, students watch a short ad in the app and are let in. Google's own confirmation is checked afterwards.</p>
             </div>
           </div>
 
@@ -638,12 +674,14 @@ include __DIR__ . '/includes/header.php';
   updatePrize();
 
   // Paid quiz toggle
-  var isPaidEl = document.getElementById('isPaid');
+  var entryModeEls = document.querySelectorAll('input[name="entry_mode"]');
   var entryFeeWrap = document.getElementById('entryFeeWrap');
   function updatePaid(){
-    if (isPaidEl && entryFeeWrap) { entryFeeWrap.style.display = isPaidEl.checked ? '' : 'none'; }
+    var chosen = '';
+    entryModeEls.forEach(function(el){ if (el.checked) { chosen = el.value; } });
+    if (entryFeeWrap) { entryFeeWrap.style.display = (chosen === 'fee') ? '' : 'none'; }
   }
-  isPaidEl && isPaidEl.addEventListener('change', updatePaid);
+  entryModeEls.forEach(function(el){ el.addEventListener('change', updatePaid); });
   updatePaid();
   function qimgMarkup(name, path, compact){
     path = path || '';

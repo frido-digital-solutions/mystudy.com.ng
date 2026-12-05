@@ -15,6 +15,7 @@ require_once __DIR__ . '/../../models/Gamification.php';
 require_once __DIR__ . '/../../models/Payment.php';
 require_once __DIR__ . '/../../models/AccessCode.php';
 require_once __DIR__ . '/_challenge.php';
+require_once __DIR__ . '/../../includes/adentry.php';
 
 $user = api_auth();
 $userId = (int)$user['id'];
@@ -49,7 +50,7 @@ if ($examType) {
 }
 
 $sql = "SELECT id, title, subject, level, type, mode, duration_seconds, total_phases, current_phase,
-               is_paid, entry_fee, required_level, exam_types, description
+               is_paid, entry_fee, entry_by_ad, required_level, exam_types, description
         FROM quizzes $where ORDER BY created_at DESC LIMIT :l OFFSET :o";
 $stmt = $pdo->prepare($sql);
 foreach ($args as $k => $v) {
@@ -147,8 +148,9 @@ foreach ($rows as $q) {
         $locked = $quizType === 'university' ? 'University students only' : 'Secondary students only';
     } elseif ((int)$q['required_level'] > $userLevel) {
         $locked = 'Needs Level ' . (int)$q['required_level'];
-    } elseif ($isPaid && !$payment->hasPaid($userId, $id) && !$codes->hasUserUsedACodeForQuiz($userId, $id)) {
-        $locked = 'Pay to enter';
+    } elseif ($isPaid && !$payment->hasPaid($userId, $id) && !$codes->hasUserUsedACodeForQuiz($userId, $id)
+        && !msb_ad_entry_has($pdo, $userId, $id)) {
+        $locked = msb_entry_mode($q) === 'ad' ? 'Watch an ad to enter' : 'Pay to enter';
     } elseif ($isPaid && $attempts > 0) {
         // A paid set is single-use, the same rule the web enforces.
         $locked = 'Already taken';
@@ -175,6 +177,8 @@ foreach ($rows as $q) {
         'current_phase' => (int)$q['current_phase'],
         'is_paid' => $isPaid,
         'entry_fee' => $isPaid ? (float)$q['entry_fee'] : null,
+        'entry_mode' => msb_entry_mode($q),
+        'entry_by_ad' => msb_entry_mode($q) === 'ad',
         'required_level' => (int)$q['required_level'] > 0 ? (int)$q['required_level'] : null,
         'locked' => $locked !== '' ? $locked : null,
         'attempts' => $attempts,

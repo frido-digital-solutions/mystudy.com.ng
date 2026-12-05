@@ -28,6 +28,7 @@ require_once __DIR__ . '/_challenge.php';
 require_once __DIR__ . '/_paper.php';
 require_once __DIR__ . '/_gates.php';
 require_once __DIR__ . '/../../includes/quiz_sessions.php';
+require_once __DIR__ . '/../../includes/adentry.php';
 
 $user = api_auth();
 $userId = (int)$user['id'];
@@ -69,6 +70,36 @@ function quiz_prize_block(array $quiz): array
             ['rank' => 3, 'amount' => Quiz::prizeShare($pool, 3)],
         ] : [],
     ];
+}
+
+// ────────────────────────────────────── enter by watching an advertisement ─────
+if ($isPost && $action === 'ad_entry') {
+    $quizId = (int)api_field($in, 'quiz_id');
+    $quiz = $quizId > 0 ? $quizModel->getById($quizId) : null;
+    if (!$quiz) api_err('not_found', 'That quiz does not exist.', 404);
+    if (msb_entry_mode($quiz) !== 'ad') {
+        api_err('not_available', 'This quiz is not entered by watching an advertisement.');
+    }
+    if ($attemptModel->hasAttempted($quizId, $userId)) {
+        api_err('already_taken', 'You have already sat this quiz. Its result is in My Quizzes.', 409);
+    }
+
+    // The claim token is the one the phone handed to Google, so Google's own
+    // callback can find this seat later and confirm it.
+    $claim = trim((string)api_field($in, 'claim_token'));
+    if ($claim === '') {
+        $claim = bin2hex(random_bytes(12));
+    }
+    $granted = msb_ad_entry_grant($pdo, $userId, $quizId, [
+        'claim_token' => $claim,
+        'transaction_id' => trim((string)api_field($in, 'transaction_id')),
+        'ad_unit' => trim((string)api_field($in, 'ad_unit')),
+    ]);
+    if (empty($granted['ok'])) {
+        api_err('ad_entry_failed', 'The advertisement could not be recorded. Please try again.', 500);
+    }
+
+    api_out(['ok' => true, 'quiz_id' => $quizId, 'entry_mode' => 'ad', 'granted' => true]);
 }
 
 // ─────────────────────────────────────────────────────────── the paper ──────
@@ -244,6 +275,8 @@ api_out([
         'duration_seconds' => (int)($quiz['duration_seconds'] ?? 900),
         'is_paid' => !empty($quiz['is_paid']),
         'entry_fee' => !empty($quiz['is_paid']) ? (float)$quiz['entry_fee'] : null,
+        'entry_mode' => msb_entry_mode($quiz),
+        'entry_by_ad' => msb_entry_mode($quiz) === 'ad',
         'mode' => (string)($quiz['mode'] ?? 'normal'),
         'is_challenge' => $isChallenge,
         'total_phases' => (int)$quiz['total_phases'],

@@ -20,6 +20,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/seo.php';
 require_once __DIR__ . '/includes/study_schema.php';
 require_once __DIR__ . '/includes/appgate.php';
+require_once __DIR__ . '/includes/app_download.php';
 require_once __DIR__ . '/models/Study.php';
 
 $examKey   = strtoupper(trim((string)($_GET['exam'] ?? '')));
@@ -457,25 +458,16 @@ seo_jsonld([
 
               <div class="st-lock-card">
                 <div class="st-lock-icon"><i class="fas fa-mobile-screen"></i></div>
-                <h3>Keep reading in the MyStudy Base app</h3>
+                <h3>The rest of this paper is in the app</h3>
                 <p>
-                  The app has the whole library - every paper, every year, offline - and the
-                  questions you have read follow you there.
-                  <?php if (!$isSignedIn): ?>
-                    You can also create a free account and read more here.
-                  <?php endif; ?>
+                  The app has every paper, every year, and it keeps working when the network does not.
+                  Chat with the students doing this same paper, take a timed CBT and enter the challenges -
+                  all in one place.
                 </p>
                 <div class="st-lock-actions">
-                  <?php if ($appLinks['play']): ?>
-                    <a class="st-lock-btn primary" href="<?php echo htmlspecialchars($appLinks['play']); ?>" rel="noopener">
-                      <i class="fab fa-google-play"></i> Get it on Google Play
-                    </a>
-                  <?php endif; ?>
-                  <?php if ($appLinks['apk']): ?>
-                    <a class="st-lock-btn ghost" href="<?php echo htmlspecialchars($appLinks['apk']); ?>">
-                      <i class="fas fa-download"></i> Download the APK
-                    </a>
-                  <?php endif; ?>
+                  <a class="st-lock-btn primary" href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>">
+                    <i class="fas fa-mobile-screen"></i> Download our app
+                  </a>
                   <?php if (!$isSignedIn): ?>
                     <a class="st-lock-btn ghost" href="<?php echo htmlspecialchars(SITE_URL . '/login.php?return=' . rawurlencode($returnTo)); ?>">
                       <i class="fas fa-right-to-bracket"></i> Log in
@@ -485,6 +477,9 @@ seo_jsonld([
                     </a>
                   <?php endif; ?>
                 </div>
+                <p style="margin:20px 0 0">
+                  <?php echo msb_app_download_buttons($pdo, 'inline'); ?>
+                </p>
               </div>
             </div>
           <?php endif; ?>

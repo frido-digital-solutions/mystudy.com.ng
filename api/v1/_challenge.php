@@ -102,6 +102,7 @@ function api_home_challenge_map(array $rows, array $materials, array $questions)
             'description' => (string)($c['description'] ?? ''),
             'entry_fee' => isset($c['entry_fee']) ? (float)$c['entry_fee'] : 0.0,
             'is_paid' => (int)($c['is_paid'] ?? 0) === 1,
+            'entry_by_ad' => (int)($c['entry_by_ad'] ?? 0) === 1,
             'prize_amount' => $pool,
             'prize_type' => $type !== '' ? $type : null,
             'prize_text' => $c['prize_text'] ?? null,

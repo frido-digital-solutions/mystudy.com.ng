@@ -229,6 +229,9 @@ $heroMatHref    = SITE_URL . '/materials.php';
 .hs-btn.primary:hover{background:#ecfdf5;color:#065f46;transform:translateY(-2px)}
 .hs-btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
 .hs-btn.ghost:hover{background:rgba(255,255,255,.22);color:#fff;transform:translateY(-2px)}
+.hs-btn.app{background:#fff;color:#047857;box-shadow:0 10px 24px rgba(4,120,87,.32);position:relative}
+.hs-btn.app:hover{background:#ecfdf5;color:#065f46;transform:translateY(-2px)}
+.hs-app-tag{font-size:.58rem;font-weight:800;letter-spacing:.1em;background:#fef3c7;color:#b45309;border-radius:999px;padding:3px 8px;margin-left:2px}
 .hs-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
 .hs-feat{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.26);border-radius:14px;padding:14px 16px}
 .hs-feat i{width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center}
@@ -307,6 +310,10 @@ $heroMatHref    = SITE_URL . '/materials.php';
                     </a>
                     <a class="hs-btn ghost" href="<?php echo htmlspecialchars($heroStudyHref); ?>">
                         <i class="fas fa-book-open"></i> Study Past Questions
+                    </a>
+                    <a class="hs-btn app" href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>">
+                        <i class="fas fa-mobile-screen"></i> Download our app
+                        <b class="hs-app-tag">RECOMMENDED</b>
                     </a>
                 </div>
             </div>
@@ -880,6 +887,10 @@ $heroMatHref    = SITE_URL . '/materials.php';
         <?php else: ?>
             <a href="<?php echo SITE_URL; ?>/dashboard.php" class="btn-cta-white">Go to Dashboard</a>
         <?php endif; ?>
+        <a href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>" class="btn-cta-white" style="margin-left:10px">
+            <i class="fas fa-mobile-screen"></i> Download our app
+            <b style="font-size:.62rem;font-weight:800;letter-spacing:.1em;background:#fef3c7;color:#b45309;border-radius:999px;padding:3px 8px;margin-left:6px">RECOMMENDED</b>
+        </a>
     </div>
 </section>
 

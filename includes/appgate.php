@@ -55,10 +55,10 @@ function msb_app_gate_links(PDO $pdo): array
  */
 function msb_app_gate_limits(PDO $pdo): array
 {
-    $guest  = (int)msb_app_gate_setting($pdo, 'app_gate_guest_questions', '5');
+    $guest  = (int)msb_app_gate_setting($pdo, 'app_gate_guest_questions', '20');
     $member = (int)msb_app_gate_setting($pdo, 'app_gate_member_questions', '25');
     return [
-        'guest'  => $guest > 0 ? $guest : 5,
+        'guest'  => $guest > 0 ? $guest : 20,
         'member' => $member > 0 ? $member : 25,
     ];
 }
@@ -130,12 +130,22 @@ function msb_app_gate_state(PDO $pdo, ?int $userId): array
 {
     $limits = msb_app_gate_limits($pdo);
     $limit  = ($userId && $userId > 0) ? $limits['member'] : $limits['guest'];
-    $read   = msb_app_gate_read($pdo, $userId);
-    $left   = max(0, $limit - $read);
+
+    // How many questions this reader has read in total, over every visit. It
+    // is kept because it is interesting - it is how the admin panel sees how
+    // much of the library the website is giving away - but it no longer
+    // decides what is on the page.
+    //
+    // A paper always opens with its first questions readable. The lock falls
+    // where the paper runs out, not where a reader happens to be in their
+    // reading. A student who comes back to a paper they started yesterday
+    // finds the same questions waiting for them, not a locked screen.
+    $read = msb_app_gate_read($pdo, $userId);
+
     return [
         'limit'  => $limit,
         'read'   => $read,
-        'left'   => $left,
-        'locked' => $left <= 0,
+        'left'   => $limit,
+        'locked' => false,
     ];
 }

@@ -46,6 +46,7 @@ class Quiz
         try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS current_phase INT NOT NULL DEFAULT 1"); } catch (Throwable $e) {}
         try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS is_paid TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
         try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS entry_fee DECIMAL(12,2) NULL"); } catch (Throwable $e) {}
+        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS entry_by_ad TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
         try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS access_code VARCHAR(50) NULL"); } catch (Throwable $e) {}
         try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS max_participants INT NULL"); } catch (Throwable $e) {}
         try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS required_level INT NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
@@ -726,7 +727,7 @@ class QuizAdmin extends Quiz
     // Create a new quiz and return its ID
     public function createQuiz(array $data): int
     {
-        $sql = 'INSERT INTO quizzes (title, subject, level, description, type, is_prize, duration_seconds, slug, mode, event_start, event_end, prize_type, prize_amount, prize_text, total_phases, current_phase, is_paid, entry_fee, access_code, max_participants, required_level, exam_types) VALUES (:title,:subject,:level,:description,:type,:is_prize,:duration_seconds,:slug,:mode,:event_start,:event_end,:prize_type,:prize_amount,:prize_text,:total_phases,:current_phase,:is_paid,:entry_fee,:access_code,:max_participants,:req,:exam_types)';
+        $sql = 'INSERT INTO quizzes (title, subject, level, description, type, is_prize, duration_seconds, slug, mode, event_start, event_end, prize_type, prize_amount, prize_text, total_phases, current_phase, is_paid, entry_fee, entry_by_ad, access_code, max_participants, required_level, exam_types) VALUES (:title,:subject,:level,:description,:type,:is_prize,:duration_seconds,:slug,:mode,:event_start,:event_end,:prize_type,:prize_amount,:prize_text,:total_phases,:current_phase,:is_paid,:entry_fee,:entry_by_ad,:access_code,:max_participants,:req,:exam_types)';
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([
             ':title' => trim($data['title'] ?? ''),
@@ -747,6 +748,7 @@ class QuizAdmin extends Quiz
             ':current_phase' => 1,
             ':is_paid' => !empty($data['is_paid']) ? 1 : 0,
             ':entry_fee' => isset($data['entry_fee']) && $data['entry_fee'] !== '' ? $data['entry_fee'] : null,
+            ':entry_by_ad' => !empty($data['entry_by_ad']) ? 1 : 0,
             ':access_code' => $data['access_code'] ?? null,
             ':max_participants' => !empty($data['max_participants']) ? (int)$data['max_participants'] : null,
             ':req' => (int)($data['required_level'] ?? 0),
@@ -758,7 +760,7 @@ class QuizAdmin extends Quiz
     // Update quiz by ID
     public function updateQuiz(int $id, array $data): bool
     {
-        $sql = 'UPDATE quizzes SET title=:title, subject=:subject, level=:level, description=:description, type=:type, is_prize=:is_prize, duration_seconds=:duration_seconds, slug=:slug, mode=:mode, event_start=:event_start, event_end=:event_end, prize_type=:prize_type, prize_amount=:prize_amount, prize_text=:prize_text, total_phases=:total_phases, current_phase=:current_phase, is_paid=:is_paid, entry_fee=:entry_fee, access_code=:access_code, max_participants=:max_participants, required_level=:req, exam_types=:exam_types WHERE id=:id';
+        $sql = 'UPDATE quizzes SET title=:title, subject=:subject, level=:level, description=:description, type=:type, is_prize=:is_prize, duration_seconds=:duration_seconds, slug=:slug, mode=:mode, event_start=:event_start, event_end=:event_end, prize_type=:prize_type, prize_amount=:prize_amount, prize_text=:prize_text, total_phases=:total_phases, current_phase=:current_phase, is_paid=:is_paid, entry_fee=:entry_fee, entry_by_ad=:entry_by_ad, access_code=:access_code, max_participants=:max_participants, required_level=:req, exam_types=:exam_types WHERE id=:id';
         $stmt = $this->conn->prepare($sql);
         return $stmt->execute([
             ':id' => $id,
@@ -780,6 +782,7 @@ class QuizAdmin extends Quiz
             ':current_phase' => 1,
             ':is_paid' => !empty($data['is_paid']) ? 1 : 0,
             ':entry_fee' => isset($data['entry_fee']) && $data['entry_fee'] !== '' ? $data['entry_fee'] : null,
+            ':entry_by_ad' => !empty($data['entry_by_ad']) ? 1 : 0,
             ':access_code' => $data['access_code'] ?? null,
             ':max_participants' => !empty($data['max_participants']) ? (int)$data['max_participants'] : null,
             ':req' => (int)($data['required_level'] ?? 0),
