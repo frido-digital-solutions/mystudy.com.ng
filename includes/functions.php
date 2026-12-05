@@ -109,10 +109,20 @@ function msb_safe_return($raw, string $fallback = '/dashboard.php'): string {
  * @param string $page "login" or "register"
  * @return string
  */
-function msb_auth_url(string $page = 'login'): string {
+function msb_auth_url(string $page = 'login', ?string $returnTo = null): string {
     $page = ($page === 'register') ? 'register' : 'login';
     $base = defined('SITE_URL') ? SITE_URL : '';
-    return $base . '/' . $page . '.php?return=' . rawurlencode(msb_current_path());
+    $url = $base . '/' . $page . '.php';
+
+    // A place to come back to is only carried when the student was sent here
+    // to continue something - paying for a material, starting an exam, opening
+    // an invitation. The plain "Log in" in the header is just a sign-in, and
+    // after a plain sign-in the student belongs on their dashboard, not back
+    // on the page they happened to be reading.
+    if ($returnTo !== null && trim($returnTo) !== '') {
+        $url .= '?return=' . rawurlencode($returnTo);
+    }
+    return $url;
 }
 
 /**
