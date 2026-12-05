@@ -232,6 +232,18 @@ $heroMatHref    = SITE_URL . '/materials.php';
 .hs-btn.app{background:#fff;color:#047857;box-shadow:0 10px 24px rgba(4,120,87,.32);position:relative}
 .hs-btn.app:hover{background:#ecfdf5;color:#065f46;transform:translateY(-2px)}
 .hs-app-tag{font-size:.58rem;font-weight:800;letter-spacing:.1em;background:#fef3c7;color:#b45309;border-radius:999px;padding:3px 8px;margin-left:2px}
+/* The app button that never goes away. The hero slides come and go, so a
+   button inside one of them is seen by nobody who arrives late. This one
+   sits at the bottom of the screen on the whole landing page and follows
+   the student all the way down. */
+.msb-app-float{position:fixed;right:16px;bottom:16px;z-index:900;display:inline-flex;align-items:center;gap:8px;text-decoration:none;background:linear-gradient(135deg,#047857,#059669);color:#fff;font-weight:800;font-size:.88rem;padding:12px 18px;border-radius:999px;border:2px solid #fff;box-shadow:0 14px 30px rgba(4,120,87,.36);transition:transform .18s ease,box-shadow .18s ease}
+.msb-app-float:hover{transform:translateY(-2px);box-shadow:0 18px 38px rgba(4,120,87,.46);color:#fff}
+.msb-app-float i{font-size:1rem}
+.msb-app-float .msb-app-float-tag{font-size:.53rem;font-weight:800;letter-spacing:.09em;background:#fef3c7;color:#b45309;border-radius:999px;padding:3px 7px}
+@media (max-width:640px){
+  .msb-app-float{right:10px;bottom:10px;padding:10px 14px;font-size:.78rem;gap:6px}
+  .msb-app-float .msb-app-float-tag{font-size:.48rem;padding:2px 6px}
+}
 .hs-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
 .hs-feat{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.26);border-radius:14px;padding:14px 16px}
 .hs-feat i{width:38px;height:38px;flex:0 0 auto;border-radius:11px;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center}
@@ -310,10 +322,6 @@ $heroMatHref    = SITE_URL . '/materials.php';
                     </a>
                     <a class="hs-btn ghost" href="<?php echo htmlspecialchars($heroStudyHref); ?>">
                         <i class="fas fa-book-open"></i> Study Past Questions
-                    </a>
-                    <a class="hs-btn app" href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>">
-                        <i class="fas fa-mobile-screen"></i> Download our app
-                        <b class="hs-app-tag">RECOMMENDED</b>
                     </a>
                 </div>
             </div>
@@ -893,5 +901,11 @@ $heroMatHref    = SITE_URL . '/materials.php';
         </a>
     </div>
 </section>
+
+<!-- The app button that is always there, on every part of this page. -->
+<a href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>" class="msb-app-float" aria-label="Download our app - recommended">
+    <i class="fas fa-mobile-screen"></i> Download our app
+    <b class="msb-app-float-tag">RECOMMENDED</b>
+</a>
 
 <?php include 'includes/footer.php'; ?>
