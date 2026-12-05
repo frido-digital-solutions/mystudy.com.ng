@@ -6,6 +6,7 @@ require_once __DIR__ . '/models/Payment.php';
 
 require_once __DIR__ . '/models/AccessCode.php';
 require_once __DIR__ . '/models/QuizAttempt.php';
+require_once __DIR__ . '/includes/adentry.php';
 
 $quizModel = new Quiz($pdo);
 $paymentModel = new Payment($pdo);
@@ -107,6 +108,8 @@ $isFull = $maxParticipants && $participantCount >= $maxParticipants;
 $hasAttempted = $attemptModel->hasAttempted($id, $userId);
 
 $entryPrice = !empty($quiz['entry_fee']) ? (float)$quiz['entry_fee'] : 0;
+// How this set is opened: free, by fee, or by advertisement.
+$entryByAd = msb_entry_mode($quiz) === 'ad';
 
 // Handle Join Challenge action (for free challenges)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['join_challenge']) && $isChallenge && !$hasJoined && !$isFull) {
@@ -128,7 +131,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['join_challenge']) && 
     }
 }
 
-if ($entryPrice <= 0) {
+if (msb_entry_mode($quiz) === 'ad') {
+    // This one is entered by watching an advertisement, which happens in the
+    // app. The seat claimed there stands here too.
+    $hasAccess = msb_ad_entry_has($pdo, $userId, $id) || $paymentModel->hasPaid($userId, $id);
+    if ($hasAccess && $isChallenge && !$hasJoined) {
+        try {
+            $pdo->prepare('INSERT IGNORE INTO challenge_participants (quiz_id, user_id) VALUES (?, ?)')->execute([$id, $userId]);
+            $hasJoined = true;
+        } catch (Exception $e) {
+            // the seat is a courtesy, the access is not
+        }
+    }
+} elseif ($entryPrice <= 0) {
     // Free challenge: access granted if user has joined, already attempted, or if challenge is unlimited
     if ($isChallenge) {
         $hasAccess = $hasJoined || $hasAttempted || !$maxParticipants;
@@ -998,7 +1013,16 @@ include __DIR__ . '/includes/header.php';
             <?php else: ?>
                 <!-- ACCESS CODE + PAY / JOIN -->
                 <div class="sq-access-inner">
-                    <?php if ($entryPrice <= 0 && $isChallenge): ?>
+                    <?php if ($entryByAd): ?>
+                        <div class="w-100 text-center">
+                            <p class="mb-3" style="color:#cbd5e1; font-size:0.95rem;">
+                                This one is entered by watching a short advertisement, and the advertisement is in the app.
+                            </p>
+                            <a href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>" class="sq-start-btn" style="padding: 1rem 3rem; font-size: 1.1rem; display:inline-block; text-decoration:none;">
+                                <i class="fas fa-mobile-screen"></i> Get the app to enter
+                            </a>
+                        </div>
+                    <?php elseif ($entryPrice <= 0 && $isChallenge): ?>
                         <div class="w-100 text-center">
                             <form method="POST">
                                 <input type="hidden" name="join_challenge" value="1">
@@ -1059,7 +1083,9 @@ include __DIR__ . '/includes/header.php';
             <li>
                 <div class="fw-bold mb-1"><i class="fas fa-coins text-warning me-2"></i> Cost to Join</div>
                 <div class="text-muted small ps-4">
-                    <?php if ($quiz['is_paid']): ?>
+                    <?php if ($entryByAd): ?>
+                        Free to enter in the app - watch a short advertisement
+                    <?php elseif ($quiz['is_paid']): ?>
                         ₦<?php echo number_format($entryFee, 0); ?> Entry Fee
                     <?php else: ?>
                         Free to join
