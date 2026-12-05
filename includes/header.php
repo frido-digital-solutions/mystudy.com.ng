@@ -246,6 +246,25 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
             padding:.85rem 1rem 0;margin-top:.5rem;border-top:1px solid #f1f5f9;
             font-size:.78rem;color:#94a3b8;
         }
+        /* The app button at the top of the menu. It is the one thing on the
+           site that is not a place to go, so it is drawn differently from the
+           links around it. */
+        .msb-side-app{
+            display:flex;align-items:center;gap:.7rem;text-decoration:none;margin-bottom:.9rem;
+            background:linear-gradient(135deg,#047857,#059669);border-radius:14px;padding:.75rem .8rem;
+            box-shadow:0 8px 18px rgba(4,120,87,.28);transition:transform .18s ease,box-shadow .18s ease;
+        }
+        .msb-side-app:hover{transform:translateY(-1px);box-shadow:0 12px 24px rgba(4,120,87,.36)}
+        .msb-side-app>i{
+            width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;
+            display:inline-flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0;
+        }
+        .msb-side-app-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+        .msb-side-app-text b{color:#fff;font-size:.92rem;font-weight:800;line-height:1.2}
+        .msb-side-app-text em{
+            font-style:normal;font-size:.56rem;font-weight:800;letter-spacing:.09em;
+            background:#fef3c7;color:#b45309;border-radius:999px;padding:2px 7px;
+        }
         body.msb-sidebar-open{overflow:hidden}
         @media(max-width:991px){
             .msb-user-btn .msb-user-name{display:none}
@@ -444,6 +463,10 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
             </div>
 
             <div class="msb-sidebar-body">
+                <a class="msb-side-app" href="<?php echo SITE_URL; ?>/app.php">
+                    <i class="fas fa-mobile-screen"></i>
+                    <span class="msb-side-app-text"><b>Download our app</b><em>RECOMMENDED</em></span>
+                </a>
                 <a class="msb-side-link<?php echo $msbPage === 'index.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/"><i class="fas fa-house"></i> Home</a>
 
                 <!-- Your school: open by default -->
