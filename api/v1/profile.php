@@ -7,9 +7,9 @@
  * switches with their stored values, and the lists the pickers need.
  *
  * POST applies the website's contract unchanged: name is required, email must
-require_once __DIR__ . '/../../includes/image.php';
  * be valid and nobody else's, the password block is only checked when the
- * person actually typed in it, the avatar is JPG/PNG/GIF under 2MB and the old
+ * person actually typed in it, the avatar is JPG/PNG/GIF under 8MB - and it is
+ * made small before it is kept - and the old
  * file is deleted, and the switches are stored exactly where the website
  * stores them (user_meta, except Show Level, which is a column on users).
  *
@@ -19,6 +19,7 @@ require_once __DIR__ . '/../../includes/image.php';
  */
 
 require_once __DIR__ . '/_bootstrap.php';
+require_once __DIR__ . '/../../includes/image.php';
 require_once __DIR__ . '/../../models/User.php';
 
 $user = api_auth();
