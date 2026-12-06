@@ -20,6 +20,7 @@
 
 require_once __DIR__ . '/_bootstrap.php';
 require_once __DIR__ . '/../../includes/image.php';
+require_once __DIR__ . '/../../includes/upload.php';
 require_once __DIR__ . '/../../models/User.php';
 
 $user = api_auth();
@@ -213,6 +214,22 @@ if ($avatarField !== null) {
     }
 }
 
+// The app sends the photo as text, because a photo it has just picked can
+// live somewhere its own networking cannot read - the upload then fails on
+// the device and the student is told nothing at all.
+$avatarBase64 = trim((string)($in['picture_b64'] ?? ($in['profile_picture_b64'] ?? '')));
+$avatarBase64Path = null;
+if ($avatarBase64 !== '') {
+    $avatarBase64Path = msb_store_base64_file(
+        $avatarBase64,
+        'assets/uploads/profile_pictures/',
+        'avatar_',
+        ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif'],
+        true,
+        (int)$payload['avatar']['max_bytes']
+    );
+}
+
 if ($errors) {
     // The phone shows this string on a banner, so it has to be the actual
     // reason, not a shrug. The per-field map still rides along for the inline
@@ -250,6 +267,18 @@ if ($avatarField !== null) {
         error_log('api profile avatar write failed for user ' . $userId . ' into ' . $dir);
         api_err('save_failed', 'The photo could not be stored on the server, so nothing was changed. Please try again.', 500);
     }
+}
+
+// The photo that came as text is already stored, so it takes the place of the
+// one that came as a file upload.
+if ($avatarBase64Path !== null) {
+    // Same tidy-up the website does: the replaced photo goes, the placeholder stays.
+    $old = (string)($model->profile_picture ?? '');
+    if ($old !== '' && strpos($old, 'default-avatar') === false && is_file(ROOT_PATH . '/' . $old)) {
+        @unlink(ROOT_PATH . '/' . $old);
+    }
+    $picture = $avatarBase64Path;
+    $storedAvatar = $avatarBase64Path;
 }
 
 $model->name = $name;

@@ -19,6 +19,7 @@
 
 require_once __DIR__ . '/_bootstrap.php';
 require_once __DIR__ . '/../../includes/image.php';
+require_once __DIR__ . '/../../includes/upload.php';
 require_once __DIR__ . '/../../models/Quiz.php';
 require_once __DIR__ . '/../../models/QuizAttempt.php';
 require_once __DIR__ . '/../../models/Payment.php';
@@ -580,6 +581,23 @@ if ($action === 'receipt') {
     $amount = (float)api_field($in, 'amount', '0');
     if (abs($amount - $fee) > 0.01) {
         api_err('amount_mismatch', 'The amount does not match this challenge entry fee of ₦' . number_format($fee, 2) . '.');
+    }
+
+    // The app sends the receipt as text when the phone's own networking
+    // cannot read the file it picked. The server puts the bytes back into a
+    // file and the same rules apply to it.
+    $receiptBase64 = trim((string)($in['receipt_b64'] ?? ''));
+    if ($receiptBase64 !== '') {
+        $stored = msb_store_base64_file(
+            $receiptBase64,
+            'assets/uploads/receipts/',
+            'rcpt_' . $userId . '_',
+            msb_upload_document_types(),
+            true,
+            8 * 1024 * 1024
+        );
+        $paymentModel->recordPayment($userId, $quizId, $fee, 'MANUAL-' . $userId . '-' . time(), 'pending', '/' . $stored);
+        api_out(challenge_state($pdo, $quiz, $user, ['skip_reconcile' => true]));
     }
 
     if (!isset($_FILES['receipt']) || $_FILES['receipt']['error'] !== UPLOAD_ERR_OK) {

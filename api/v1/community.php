@@ -11,6 +11,7 @@
 
 require_once __DIR__ . '/_bootstrap.php';
 require_once __DIR__ . '/../../includes/image.php';
+require_once __DIR__ . '/../../includes/upload.php';
 require_once __DIR__ . '/../../models/Discussion.php';
 require_once __DIR__ . '/../../models/Gamification.php';
 require_once __DIR__ . '/../../models/Message.php';
@@ -194,7 +195,16 @@ function community_feed(Discussion $discussionModel, int $userId): void {
  * content type sniffed from bytes (never the client's claim), image extensions
  * only, and a server-made filename.
  */
-function community_upload(string $field): ?string {
+function community_upload(string $field, array $in = []): ?string {
+    // The app sends the picture as text, because a picture it has just picked
+    // can live somewhere its own networking cannot read - the upload then
+    // fails on the device and the student is told nothing. The server puts
+    // the bytes back into a file and the same rules apply.
+    $b64 = (string)($in[$field . '_b64'] ?? '');
+    if ($b64 !== '') {
+        return msb_store_base64_file($b64, 'uploads/discussions/', 'disc_', msb_upload_image_types(), true);
+    }
+
     $file = $_FILES[$field] ?? null;
     if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
@@ -265,7 +275,7 @@ function community_post(Discussion $discussionModel, Gamification $gamification,
                 $subject = mb_substr($subject, 0, 100);
             }
 
-            $imagePath = community_upload('image');
+            $imagePath = community_upload('image', $in);
             $discussionId = $discussionModel->createDiscussion($userId, $title, $content, $imagePath, $level, $subject ?: null);
             $gamification->addXP($userId, 5);
 
@@ -294,7 +304,7 @@ function community_post(Discussion $discussionModel, Gamification $gamification,
                 }
             }
 
-            $imagePath = community_upload('image');
+            $imagePath = community_upload('image', $in);
             $commentId = $discussionModel->addComment($discussionId, $userId, $content, $imagePath, $parentId, $replyToUserId);
 
             $link = SITE_URL . '/discussion_view.php?id=' . $discussionId . '#comment-' . $commentId;
