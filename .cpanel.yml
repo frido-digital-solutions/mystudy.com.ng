@@ -58,6 +58,11 @@ deployment:
     # The doorways first, so the site is never running old entry points
     # against new code underneath them.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f .htaccess index.php bootstrap.php manifest.json robots.txt sw.js $DEPLOYPATH || true
+    # The file that tells Android this website belongs to the app, so that a
+    # student who taps a link on the site gets the app instead of the browser.
+    # It has to be served from /.well-known/ with the right type, so the
+    # folder is copied and the file is given the right name.
+    - DEPLOYPATH=$(sh deploy/target.sh) && mkdir -p "$DEPLOYPATH/.well-known" && /bin/cp -f .well-known/assetlinks.json "$DEPLOYPATH/.well-known/assetlinks.json" || true
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f about.php api_discussion.php api_messages.php battle_arena.php battle_hub.php battle_invite.php blog.php cache_manager.php certificate.php cgpa-calculator.php challenge_results.php claim_reward.php contact.php conversation.php cookies.php $DEPLOYPATH || true
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f dashboard.php deactivate-account.php discussion_view.php discussions.php download.php faq.php forgot-password.php frozen.php leaderboard.php login.php logout.php $DEPLOYPATH || true
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f maintenance.php material.php materials.php messages.php my_quizzes.php notifications.php notify_challenge_end.php payment_success.php performance.php post.php privacy-policy.php process_battle_action.php process_challenge.php process_open_challenge.php profile.php profile_public.php $DEPLOYPATH || true
