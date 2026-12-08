@@ -1,0 +1,474 @@
+{
+ "slug": "wounds-to-wings",
+ "pages": [
+  {
+   "index": 1,
+   "file": "assets/img/novels/wounds-to-wings/p001.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 2,
+   "file": "assets/img/novels/wounds-to-wings/p002.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 3,
+   "file": "assets/img/novels/wounds-to-wings/p003.jpg",
+   "folio": 2,
+   "headings": []
+  },
+  {
+   "index": 4,
+   "file": "assets/img/novels/wounds-to-wings/p004.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 5,
+   "file": "assets/img/novels/wounds-to-wings/p005.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 1,
+     "title": "REALITY CHECK",
+     "heading": "CHAPTER ONE:REALITY CHECK"
+    }
+   ]
+  },
+  {
+   "index": 6,
+   "file": "assets/img/novels/wounds-to-wings/p006.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 7,
+   "file": "assets/img/novels/wounds-to-wings/p007.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 8,
+   "file": "assets/img/novels/wounds-to-wings/p008.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 9,
+   "file": "assets/img/novels/wounds-to-wings/p009.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 10,
+   "file": "assets/img/novels/wounds-to-wings/p010.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 11,
+   "file": "assets/img/novels/wounds-to-wings/p011.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 12,
+   "file": "assets/img/novels/wounds-to-wings/p012.jpg",
+   "folio": 11,
+   "headings": []
+  },
+  {
+   "index": 13,
+   "file": "assets/img/novels/wounds-to-wings/p013.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 2,
+     "title": "FRAGILITY",
+     "heading": "CHAPTER TWO:FRAGILITY"
+    }
+   ]
+  },
+  {
+   "index": 14,
+   "file": "assets/img/novels/wounds-to-wings/p014.jpg",
+   "folio": 13,
+   "headings": []
+  },
+  {
+   "index": 15,
+   "file": "assets/img/novels/wounds-to-wings/p015.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 16,
+   "file": "assets/img/novels/wounds-to-wings/p016.jpg",
+   "folio": 15,
+   "headings": []
+  },
+  {
+   "index": 17,
+   "file": "assets/img/novels/wounds-to-wings/p017.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 3,
+     "title": "THETIDES",
+     "heading": "CHAPTER THREE:THETIDES"
+    }
+   ]
+  },
+  {
+   "index": 18,
+   "file": "assets/img/novels/wounds-to-wings/p018.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 19,
+   "file": "assets/img/novels/wounds-to-wings/p019.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 20,
+   "file": "assets/img/novels/wounds-to-wings/p020.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 21,
+   "file": "assets/img/novels/wounds-to-wings/p021.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 22,
+   "file": "assets/img/novels/wounds-to-wings/p022.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 23,
+   "file": "assets/img/novels/wounds-to-wings/p023.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 24,
+   "file": "assets/img/novels/wounds-to-wings/p024.jpg",
+   "folio": 23,
+   "headings": [
+    {
+     "number": 4,
+     "title": "REASONSANDREALITY",
+     "heading": "CHAPTER FOUR:REASONSANDREALITY"
+    }
+   ]
+  },
+  {
+   "index": 25,
+   "file": "assets/img/novels/wounds-to-wings/p025.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 26,
+   "file": "assets/img/novels/wounds-to-wings/p026.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 27,
+   "file": "assets/img/novels/wounds-to-wings/p027.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 28,
+   "file": "assets/img/novels/wounds-to-wings/p028.jpg",
+   "folio": 27,
+   "headings": []
+  },
+  {
+   "index": 29,
+   "file": "assets/img/novels/wounds-to-wings/p029.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 30,
+   "file": "assets/img/novels/wounds-to-wings/p030.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 31,
+   "file": "assets/img/novels/wounds-to-wings/p031.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 32,
+   "file": "assets/img/novels/wounds-to-wings/p032.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 5,
+     "title": "THROUGHTHEMILESTONE",
+     "heading": "CHAPTER FIVE:THROUGHTHEMILESTONE",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 33,
+   "file": "assets/img/novels/wounds-to-wings/p033.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 34,
+   "file": "assets/img/novels/wounds-to-wings/p034.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 35,
+   "file": "assets/img/novels/wounds-to-wings/p035.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 36,
+   "file": "assets/img/novels/wounds-to-wings/p036.jpg",
+   "folio": 35,
+   "headings": []
+  },
+  {
+   "index": 37,
+   "file": "assets/img/novels/wounds-to-wings/p037.jpg",
+   "folio": 36,
+   "headings": []
+  },
+  {
+   "index": 38,
+   "file": "assets/img/novels/wounds-to-wings/p038.jpg",
+   "folio": 37,
+   "headings": [
+    {
+     "number": 6,
+     "title": "GRATITUDE",
+     "heading": "CHAPTER SIX:GRATITUDE",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 39,
+   "file": "assets/img/novels/wounds-to-wings/p039.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 40,
+   "file": "assets/img/novels/wounds-to-wings/p040.jpg",
+   "folio": 39,
+   "headings": []
+  },
+  {
+   "index": 41,
+   "file": "assets/img/novels/wounds-to-wings/p041.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 42,
+   "file": "assets/img/novels/wounds-to-wings/p042.jpg",
+   "folio": 41,
+   "headings": [
+    {
+     "number": 7,
+     "title": "THEVERDICT",
+     "heading": "CHAPTER SEVEN:THEVERDICT",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 43,
+   "file": "assets/img/novels/wounds-to-wings/p043.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 44,
+   "file": "assets/img/novels/wounds-to-wings/p044.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 45,
+   "file": "assets/img/novels/wounds-to-wings/p045.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 46,
+   "file": "assets/img/novels/wounds-to-wings/p046.jpg",
+   "folio": 45,
+   "headings": [
+    {
+     "number": 8,
+     "title": "THE WRITTEN WORDS",
+     "heading": "CHAPTER EIGHT:THE WRITTEN WORDS",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 47,
+   "file": "assets/img/novels/wounds-to-wings/p047.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 48,
+   "file": "assets/img/novels/wounds-to-wings/p048.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 49,
+   "file": "assets/img/novels/wounds-to-wings/p049.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 50,
+   "file": "assets/img/novels/wounds-to-wings/p050.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 9,
+     "title": "THEFOURLETTERSOFLOVE'",
+     "heading": "CHAPTER NINE:THEFOURLETTERSOFLOVE'",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 51,
+   "file": "assets/img/novels/wounds-to-wings/p051.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 52,
+   "file": "assets/img/novels/wounds-to-wings/p052.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 53,
+   "file": "assets/img/novels/wounds-to-wings/p053.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 54,
+   "file": "assets/img/novels/wounds-to-wings/p054.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 55,
+   "file": "assets/img/novels/wounds-to-wings/p055.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 56,
+   "file": "assets/img/novels/wounds-to-wings/p056.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 10,
+     "title": "THECOSTOFFREEDOM",
+     "heading": "CHAPTER TEN:THECOSTOFFREEDOM",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 57,
+   "file": "assets/img/novels/wounds-to-wings/p057.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 58,
+   "file": "assets/img/novels/wounds-to-wings/p058.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 59,
+   "file": "assets/img/novels/wounds-to-wings/p059.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 60,
+   "file": "assets/img/novels/wounds-to-wings/p060.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 61,
+   "file": "assets/img/novels/wounds-to-wings/p061.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 62,
+   "file": "assets/img/novels/wounds-to-wings/p062.jpg",
+   "folio": null,
+   "headings": [
+    {
+     "number": 11,
+     "title": "COLLISION",
+     "heading": "CHAPTER ELEVEN:COLLISION",
+     "rank": 1
+    }
+   ]
+  },
+  {
+   "index": 63,
+   "file": "assets/img/novels/wounds-to-wings/p063.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 64,
+   "file": "assets/img/novels/wounds-to-wings/p064.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 65,
+   "file": "assets/img/novels/wounds-to-wings/p065.jpg",
+   "folio": null,
+   "headings": []
+  },
+  {
+   "index": 66,
+   "file": "assets/img/novels/wounds-to-wings/p066.jpg",
+   "folio": null,
+   "headings": []
+  }
+ ]
+}

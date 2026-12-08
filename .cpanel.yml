@@ -74,6 +74,11 @@ deployment:
     # actually reach the server or every link to them is a 404.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f waec.php neco.php jamb.php exam-subject.php $DEPLOYPATH || true
 
+    # The JAMB novels: the shelf, the book page and the chapter reader. They
+    # are root pages, so they have to be named here or every link to them is a
+    # 404 dressed up as the home page.
+    - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f novels.php novel.php novel_reader.php $DEPLOYPATH || true
+
     # The new CBT exams: the landing page, the setup, the exam itself, the
     # page that saves an answer and the result. They are root pages, so they
     # have to be named here or every link to them is a 404.
