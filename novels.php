@@ -46,6 +46,8 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <style>
+.nv-title{padding:.6rem 0 1.1rem}
+.nv-title h1{margin:0;font-size:clamp(1.5rem,3.6vw,2.15rem);font-weight:800;letter-spacing:-.02em;line-height:1.2;text-transform:uppercase}
 .nv-hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 55%,#0f766e 100%);color:#fff;padding:2.6rem 0 2.2rem;position:relative;overflow:hidden}
 .nv-hero::after{content:"";position:absolute;inset:auto -10% -60% 40%;height:340px;background:radial-gradient(closest-side,rgba(16,185,129,.32),transparent);pointer-events:none}
 .nv-hero-inner{position:relative;z-index:1}
@@ -107,25 +109,11 @@ require_once __DIR__ . '/includes/header.php';
 }
 </style>
 
-<div class="nv-hero">
-    <div class="container nv-hero-inner">
-        <span class="nv-kicker"><i class="fas fa-book-open"></i> The JAMB bookshelf</span>
-        <h1>Every JAMB novel, chapter by chapter</h1>
-        <p>
-            The compulsory reading novels JAMB has set since 2010, and the Literature set texts.
-            Read each chapter cleanly in the browser or in the app, take the CBT exam that comes
-            with the book, and find out where to get the printed copy.
-        </p>
-        <div class="nv-stats">
-            <div class="nv-stat"><b><?php echo count($novels); ?></b><span>Books listed</span></div>
-            <div class="nv-stat"><b>2010&ndash;2027</b><span>Exam years</span></div>
-            <div class="nv-stat"><b>Free</b><span>To read here</span></div>
-            <div class="nv-stat"><b>5</b><span>Questions a paper</span></div>
-        </div>
-    </div>
-</div>
-
 <div class="container py-4">
+
+    <div class="nv-title">
+        <h1>JAMB NOVELS 2010 &ndash; 2027</h1>
+    </div>
 
     <nav class="nv-tabs">
         <a class="nv-tab<?php echo $category === '' ? ' on' : ''; ?>" href="<?php echo SITE_URL; ?>/novels.php">
@@ -163,7 +151,7 @@ require_once __DIR__ . '/includes/header.php';
                 $isFeatured = (int)($n['is_featured'] ?? 0) === 1;
                 $soft = trim((string)($n['soft_copy_url'] ?? ''));
                 ?>
-                <a class="nv-card" href="<?php echo SITE_URL; ?>/novel.php?id=<?php echo (int)$n['id']; ?>">
+                <a class="nv-card" href="<?php echo SITE_URL; ?>/novel.php?<?php echo (int)($n['id'] ?? 0) > 0 ? 'id=' . (int)$n['id'] : 'slug=' . urlencode((string)($n['slug'] ?? '')); ?>">
                     <div class="nv-cover">
                         <?php if ($coverUrl !== ''): ?>
                             <img src="<?php echo htmlspecialchars($coverUrl); ?>" alt="<?php echo htmlspecialchars($n['title']); ?> cover" loading="lazy">

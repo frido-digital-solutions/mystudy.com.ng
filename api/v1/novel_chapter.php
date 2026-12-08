@@ -17,6 +17,7 @@ $novelModel = new Novel($pdo);
 $chapterId = (int)(api_field($_GET, 'id') ?: 0);
 $novelId = (int)(api_field($_GET, 'novel') ?: 0);
 $number = (int)(api_field($_GET, 'number') ?: 0);
+$slug = trim((string)api_field($_GET, 'slug'));
 
 $chapter = $chapterId > 0 ? $novelModel->chapter($chapterId) : null;
 
@@ -27,12 +28,27 @@ if (!$chapter && $novelId > 0 && $number > 0) {
     }
 }
 
+if (!$chapter && $slug !== '' && $number > 0) {
+    // A book that is only in the files is found by its name and the number of
+    // the chapter, which is the same chapter either way.
+    $book = $novelModel->getBySlug($slug);
+    if ($book) {
+        $novelId = (int)($book['id'] ?? 0);
+        foreach ($novelModel->chapters($novelId, $slug) as $c) {
+            if ((int)($c['chapter_number'] ?? 0) === $number) { $chapter = $c; break; }
+        }
+    }
+}
+
 if (!$chapter) {
     api_err('not_found', 'That chapter is not available.', 404);
 }
 
 $novel = $novelModel->getById((int)$chapter['novel_id']);
-$chapters = $novelModel->chapters((int)$chapter['novel_id']);
+if (!$novel) {
+    $novel = $novelModel->getBySlug((string)($chapter['slug'] ?? $slug));
+}
+$chapters = $novelModel->chapters((int)($novel['id'] ?? 0), (string)($novel['slug'] ?? $slug));
 
 $prev = null;
 $next = null;

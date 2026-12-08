@@ -16,6 +16,7 @@ class Novel
         $this->conn = $pdo;
         try {
             require_once __DIR__ . '/../includes/novel_schema.php';
+            require_once __DIR__ . '/../includes/novel_pages.php';
             msb_ensure_novel_tables($pdo);
         } catch (Throwable $e) {
             error_log('novel schema: ' . $e->getMessage());
@@ -48,6 +49,81 @@ class Novel
     }
 
     /**
+     * The catalogue of books, read from the file the website keeps.
+     *
+     * The shelf must never be empty. The catalogue is the list of books that
+     * belongs to the website itself, so it is read from the file when the
+     * database has nothing - which is what happens on a server whose
+     * database account is not allowed to create tables. The books are then
+     * still on the shelf, with their covers and their chapters, and the
+     * database takes over as soon as it has them.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function catalogue(): array
+    {
+        static $cached = null;
+        if ($cached !== null) return $cached;
+
+        $file = dirname(__DIR__) . '/content/novels.php';
+        if (!is_file($file)) { $cached = []; return $cached; }
+        $data = require $file;
+        if (!is_array($data)) { $cached = []; return $cached; }
+
+        $out = [];
+        foreach ($data as $entry) {
+            if (!is_array($entry)) continue;
+            $slug = trim((string)($entry['slug'] ?? ''));
+            if ($slug === '') continue;
+
+            $cover = msb_novel_cover_path($slug);
+
+            $out[$slug] = [
+                'id'             => 0,
+                'slug'           => $slug,
+                'title'          => (string)($entry['title'] ?? ''),
+                'author'         => (string)($entry['author'] ?? ''),
+                'cover_image'    => $cover,
+                'page_count'     => (int)($entry['page_count'] ?? 0),
+                'publisher'      => (string)($entry['publisher'] ?? ''),
+                'published_year' => $entry['published_year'] ?? null,
+                'exam_years'     => (string)($entry['exam_years'] ?? ''),
+                'category'       => (string)($entry['category'] ?? 'use_of_english'),
+                'synopsis'       => (string)($entry['synopsis'] ?? ''),
+                'setting'        => (string)($entry['setting'] ?? ''),
+                'themes'         => json_encode(array_values((array)($entry['themes'] ?? [])), JSON_UNESCAPED_UNICODE),
+                'characters'     => json_encode(array_values((array)($entry['characters'] ?? [])), JSON_UNESCAPED_UNICODE),
+                'soft_copy_url'  => (string)($entry['soft_copy_url'] ?? ''),
+                'soft_copy_note' => (string)($entry['soft_copy_note'] ?? ''),
+                'cbt_quiz_id'    => null,
+                'is_featured'    => (int)($entry['is_featured'] ?? 0),
+                'sort_order'     => (int)($entry['sort_order'] ?? 0),
+                'chapter_count'  => count((array)($entry['chapters'] ?? [])),
+                'chapters'       => (array)($entry['chapters'] ?? []),
+            ];
+        }
+        $cached = $out;
+        return $cached;
+    }
+
+    /**
+     * The books, from the database when it has them and from the catalogue
+     * when it does not.
+     */
+    public function shelfFromCatalogue(?string $category = null): array
+    {
+        $rows = $this->all($category);
+        if ($rows) return $rows;
+
+        $out = [];
+        foreach (self::catalogue() as $book) {
+            if ($category && ($book['category'] ?? '') !== $category) continue;
+            $out[] = $book;
+        }
+        return $out;
+    }
+
+    /**
      * One novel by its id.
      */
     public function getById(int $id): ?array
@@ -75,11 +151,13 @@ class Novel
             $stmt = $this->conn->prepare('SELECT * FROM novels WHERE slug = ?');
             $stmt->execute([$slug]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            return $row ?: null;
+            if ($row) return $row;
         } catch (Throwable $e) {
             error_log('novel by slug: ' . $e->getMessage());
-            return null;
         }
+        // The database does not have it, so the catalogue does.
+        $catalogue = self::catalogue();
+        return $catalogue[$slug] ?? null;
     }
 
     /**
@@ -87,20 +165,29 @@ class Novel
      *
      * @return array<int, array<string, mixed>>
      */
-    public function chapters(int $novelId): array
+    public function chapters(int $novelId, string $slug = ''): array
     {
-        if ($novelId <= 0) return [];
-        try {
-            $stmt = $this->conn->prepare(
-                'SELECT id, novel_id, chapter_number, title, page_start, page_end, summary, key_points, pages, word_count
-                 FROM novel_chapters WHERE novel_id = ? ORDER BY chapter_number ASC, id ASC'
-            );
-            $stmt->execute([$novelId]);
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Throwable $e) {
-            error_log('novel chapters: ' . $e->getMessage());
-            return [];
+        if ($novelId > 0) {
+            try {
+                $stmt = $this->conn->prepare(
+                    'SELECT id, novel_id, chapter_number, title, page_start, page_end, summary, key_points, pages, word_count
+                     FROM novel_chapters WHERE novel_id = ? ORDER BY chapter_number ASC, id ASC'
+                );
+                $stmt->execute([$novelId]);
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                if ($rows) return $rows;
+            } catch (Throwable $e) {
+                error_log('novel chapters: ' . $e->getMessage());
+            }
         }
+
+        // The database has nothing, so the chapters are read from the files
+        // the website keeps.
+        if ($slug === '' && $novelId > 0) {
+            $book = $this->getById($novelId);
+            $slug = (string)($book['slug'] ?? '');
+        }
+        return $slug !== '' ? msb_novel_file_chapters($slug) : [];
     }
 
     /**
@@ -141,7 +228,16 @@ class Novel
     public function shelf(?string $category = null): array
     {
         $rows = $this->all($category);
-        if (!$rows) return [];
+        if (!$rows) {
+            // The database has nothing, so the catalogue the website keeps
+            // is the shelf.
+            $out = [];
+            foreach (self::catalogue() as $book) {
+                if ($category && ($book['category'] ?? '') !== $category) continue;
+                $out[] = $book;
+            }
+            return $out;
+        }
         $ids = array_map(static fn(array $r) => (int)$r['id'], $rows);
         $counts = [];
         try {

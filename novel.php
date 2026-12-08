@@ -31,7 +31,7 @@ if (!$novel) {
     exit;
 }
 
-$chapters = $novelModel->chapters((int)$novel['id']);
+$chapters = $novelModel->chapters((int)$novel['id'], (string)($novel['slug'] ?? ''));
 $words = 0;
 foreach ($chapters as $c) $words += (int)($c['word_count'] ?? 0);
 
@@ -168,7 +168,7 @@ require_once __DIR__ . '/includes/header.php';
                     ?>
                     <?php if ($chapters): ?>
                         <?php if ($ready): ?>
-                            <a class="nd-btn nd-btn-primary" href="<?php echo SITE_URL; ?>/novel_reader.php?novel=<?php echo (int)$novel['id']; ?>&chapter=<?php echo (int)$chapters[0]['id']; ?>">
+                            <a class="nd-btn nd-btn-primary" href="<?php echo htmlspecialchars(msb_novel_chapter_url($novel, $chapters[0])); ?>">
                                 <i class="fas fa-book-open"></i> Start reading
                             </a>
                         <?php else: ?>
@@ -252,7 +252,7 @@ require_once __DIR__ . '/includes/header.php';
                     $pointList = $points !== '' ? json_decode($points, true) : null;
                     $num = (int)($c['chapter_number'] ?? 0);
                     ?>
-                    <a class="nd-ch" href="<?php echo SITE_URL; ?>/novel_reader.php?novel=<?php echo (int)$novel['id']; ?>&chapter=<?php echo (int)$c['id']; ?>">
+                    <a class="nd-ch" href="<?php echo htmlspecialchars(msb_novel_chapter_url($novel, $c)); ?>">
                         <span class="nd-num"><?php echo $num > 0 ? $num : '•'; ?></span>
                         <div class="nd-chmain">
                             <h3 class="nd-chtitle"><?php echo htmlspecialchars((string)$c['title']); ?></h3>

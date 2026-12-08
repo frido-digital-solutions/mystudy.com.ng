@@ -23,6 +23,6 @@ if (!$novel) {
     api_err('not_found', 'That novel is not on the shelf.', 404);
 }
 
-$chapters = $novelModel->chapters((int)$novel['id']);
+$chapters = $novelModel->chapters((int)$novel['id'], (string)($novel['slug'] ?? ''));
 
 api_out(['ok' => true, 'novel' => api_novel_detail($novel, $chapters)]);

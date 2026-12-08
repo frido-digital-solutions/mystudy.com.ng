@@ -28,11 +28,14 @@ $novelModel = new Novel($pdo);
 
 $novelId = (int)($_GET['novel'] ?? 0);
 $chapterId = (int)($_GET['chapter'] ?? 0);
+$slug = trim((string)($_GET['slug'] ?? ''));
+$number = (int)($_GET['number'] ?? 0);
 $appMode = (($_GET['app'] ?? '') === '1');
 $darkMode = isset($_GET['dark']) && $_GET['dark'] !== '' ? ($_GET['dark'] === '1') : null;
 $ticket = trim((string)($_GET['t'] ?? ''));
 
 $novel = $novelId > 0 ? $novelModel->getById($novelId) : null;
+if (!$novel && $slug !== '') $novel = $novelModel->getBySlug($slug);
 $chapter = $chapterId > 0 ? $novelModel->chapter($chapterId) : null;
 
 // A chapter belongs to its book; a link that names one book and a chapter of
@@ -44,7 +47,16 @@ if ($chapter && !$novel) {
     $novel = $novelModel->getById((int)$chapter['novel_id']);
 }
 
-$chapters = $novel ? $novelModel->chapters((int)$novel['id']) : [];
+$chapters = $novel ? $novelModel->chapters((int)$novel['id'], (string)($novel['slug'] ?? '')) : [];
+
+// A chapter can be asked for by its number inside its book, which is how a
+// book that is not in the database yet is still readable.
+if (!$chapter && $novel && $number > 0) {
+    foreach ($chapters as $c) {
+        if ((int)($c['chapter_number'] ?? 0) === $number) { $chapter = $c; break; }
+    }
+}
+
 $chapterIndex = -1;
 $prev = null;
 $next = null;
@@ -339,7 +351,7 @@ html.rp-dark .rp-end .kicker{color:#34d399}
             <?php if ($next): ?>
               <span class="kicker">End of chapter <?php echo $chapterNumber > 0 ? $chapterNumber : ''; ?></span>
               <p class="nt">Chapter <?php echo (int)($next['chapter_number'] ?? 0); ?> &mdash; <?php echo htmlspecialchars((string)$next['title']); ?></p>
-              <a class="nx" href="<?php echo SITE_URL; ?>/novel_reader.php?novel=<?php echo (int)$novel['id']; ?>&chapter=<?php echo (int)$next['id']; ?><?php echo $appMode ? '&app=1' : ''; ?>">
+              <a class="nx" href="<?php echo htmlspecialchars(msb_novel_chapter_url($novel, $next, $appMode)); ?>">
                 <i class="fa-solid fa-arrow-right"></i> Go to next chapter
               </a>
             <?php elseif ($prev): ?>

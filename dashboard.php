@@ -364,6 +364,15 @@ include 'includes/header.php';
                 </a>
             <?php endif; ?>
 
+            <a class="msb-next-card is-blue" href="<?php echo SITE_URL; ?>/novels.php">
+                <span class="msb-next-icon blue"><i class="fas fa-book-open"></i></span>
+                <span class="msb-next-body">
+                    <strong>Read the 2027 JAMB novel</strong>
+                    <small>Every JAMB novel from 2010 to 2027, chapter by chapter</small>
+                </span>
+                <span class="msb-next-go"><i class="fas fa-arrow-right"></i></span>
+            </a>
+
             <a class="msb-next-card is-blue" href="<?php echo SITE_URL; ?>/study.php">
                 <span class="msb-next-icon blue"><i class="fas fa-layer-group"></i></span>
                 <span class="msb-next-body">

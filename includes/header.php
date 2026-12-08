@@ -480,6 +480,7 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                 <a class="msb-side-link<?php echo $msbPage === 'study.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/study.php"><i class="fas fa-layer-group"></i> Past Questions Library</a>
                 <a class="msb-side-link<?php echo $msbPage === 'quizzes.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/quizzes.php"><i class="fas fa-brain"></i> Practice Quizzes</a>
                 <a class="msb-side-link<?php echo $msbPage === 'materials.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/materials.php"><i class="fas fa-book-open"></i> Study Materials</a>
+                <a class="msb-side-link<?php echo $msbPage === 'novels.php' || $msbPage === 'novel.php' || $msbPage === 'novel_reader.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/novels.php"><i class="fas fa-book"></i> JAMB Novels</a>
                 <a class="msb-side-link<?php echo $msbPage === 'tutorials.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/tutorials.php"><i class="fas fa-play-circle"></i> Video Tutorials</a>
                 </div>
 
@@ -489,7 +490,6 @@ if (isset($_SESSION['user_id']) && isset($pdo)) {
                 </button>
                 <div class="msb-side-group is-closed" id="grpExams">
                 <a class="msb-side-link<?php echo $msbPage === 'jamb.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/jamb.php"><i class="fas fa-school"></i> JAMB</a>
-                <a class="msb-side-link<?php echo $msbPage === 'novels.php' || $msbPage === 'novel.php' || $msbPage === 'novel_reader.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/novels.php"><i class="fas fa-book"></i> JAMB Novels</a>
                 <a class="msb-side-link<?php echo $msbPage === 'waec.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/waec.php"><i class="fas fa-school"></i> WAEC</a>
                 <a class="msb-side-link<?php echo $msbPage === 'neco.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/neco.php"><i class="fas fa-school"></i> NECO</a>
                 <a class="msb-side-link<?php echo $msbPage === 'tools.php' ? ' active' : ''; ?>" href="<?php echo SITE_URL; ?>/tools.php"><i class="fas fa-calculator"></i> Student Tools</a>
