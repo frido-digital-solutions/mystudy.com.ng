@@ -47,6 +47,143 @@ function msb_novel_catalogue(): array
 }
 
 /**
+ * The summary file of a book, if it has one.
+ *
+ * The summary of the whole book - the story in short, the facts JAMB asks
+ * about, the themes and the characters - is written by us and kept in
+ * content/novel_summaries/<slug>.php. A book that has no file yet keeps the
+ * themes and characters that are in the catalogue.
+ *
+ * @return array<string, mixed>
+ */
+function msb_novel_summary(string $slug): array
+{
+    static $cache = [];
+    if (array_key_exists($slug, $cache)) return $cache[$slug];
+
+    $file = dirname(__DIR__) . '/content/novel_summaries/' . $slug . '.php';
+    $data = [];
+    if (is_file($file)) {
+        $loaded = require $file;
+        if (is_array($loaded)) $data = $loaded;
+    }
+    $cache[$slug] = $data;
+    return $data;
+}
+
+/**
+ * The themes of a book, as a list of strings.
+ *
+ * @return array<int, string>
+ */
+function msb_novel_theme_list(array $novel): array
+{
+    $slug = trim((string)($novel['slug'] ?? ''));
+    $summary = $slug !== '' ? msb_novel_summary($slug) : [];
+
+    $list = [];
+    foreach ((array)($summary['themes'] ?? []) as $theme) {
+        if (is_array($theme)) $theme = (string)($theme[0] ?? '');
+        $theme = trim((string)$theme);
+        if ($theme !== '') $list[] = $theme;
+    }
+    if ($list) return $list;
+
+    $raw = trim((string)($novel['themes'] ?? ''));
+    if ($raw !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            foreach ($decoded as $theme) {
+                if (is_array($theme)) $theme = (string)($theme[0] ?? '');
+                $theme = trim((string)$theme);
+                if ($theme !== '') $list[] = $theme;
+            }
+        }
+    }
+    return $list;
+}
+
+/**
+ * The characters of a book, as a list of [name, description] pairs.
+ *
+ * @return array<int, array{0:string,1:string}>
+ */
+function msb_novel_character_list(array $novel): array
+{
+    $slug = trim((string)($novel['slug'] ?? ''));
+    $summary = $slug !== '' ? msb_novel_summary($slug) : [];
+
+    $list = [];
+    foreach ((array)($summary['characters'] ?? []) as $character) {
+        if (!is_array($character)) {
+            $character = [trim((string)$character), ''];
+        }
+        $name = trim((string)($character[0] ?? ''));
+        if ($name === '') continue;
+        $list[] = [$name, trim((string)($character[1] ?? ''))];
+    }
+    if ($list) return $list;
+
+    $raw = trim((string)($novel['characters'] ?? ''));
+    if ($raw !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            foreach ($decoded as $character) {
+                if (!is_array($character)) {
+                    $character = [trim((string)$character), ''];
+                }
+                $name = trim((string)($character[0] ?? ''));
+                if ($name === '') continue;
+                $list[] = [$name, trim((string)($character[1] ?? ''))];
+            }
+        }
+    }
+    return $list;
+}
+
+/**
+ * The written part of every chapter of a book.
+ *
+ * This is our own reading of each chapter: the summary, the points that
+ * matter and the long-form notes. It is kept in content/chapters/<slug>.php
+ * and is the same text whether the book is in the database or not.
+ *
+ * @return array<int, array{title:string,summary:string,key_points:array<int,string>,content:string}>
+ */
+function msb_novel_chapter_texts(string $slug): array
+{
+    static $cache = [];
+    if (isset($cache[$slug])) return $cache[$slug];
+
+    $out = [];
+    $dir = dirname(__DIR__) . '/content/chapters';
+    foreach (glob($dir . '/' . $slug . '*.php') ?: [] as $file) {
+        $data = require $file;
+        if (!is_array($data)) continue;
+        foreach ($data as $key => $entry) {
+            if (!is_array($entry)) continue;
+            $number = (int)$key;
+            if ($number <= 0) continue;
+            $points = [];
+            foreach ((array)($entry['key_points'] ?? []) as $point) {
+                if (is_array($point)) $point = (string)($point[0] ?? '');
+                $point = trim((string)$point);
+                if ($point !== '') $points[] = $point;
+            }
+            $out[$number] = [
+                'title'      => trim((string)($entry['title'] ?? '')),
+                'summary'    => trim((string)($entry['summary'] ?? '')),
+                'key_points' => $points,
+                'content'    => trim((string)($entry['content'] ?? '')),
+            ];
+        }
+    }
+    ksort($out);
+    $cache[$slug] = $out;
+    return $out;
+}
+
+/**
  * The cover picture of a book, if the picture is really there.
  */
 function msb_novel_cover_path(string $slug): string

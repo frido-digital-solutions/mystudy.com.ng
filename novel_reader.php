@@ -194,7 +194,7 @@ $page_title = $chapter['title'] . ' — ' . $novel['title'];
 <html lang="en" class="<?php echo $darkMode === null ? '' : ($darkMode ? 'rp-dark' : 'rp-light'); ?>">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <title><?php echo htmlspecialchars($chapter['title']); ?> | <?php echo htmlspecialchars($novel['title']); ?></title>
 <meta name="theme-color" content="#10b981">
 <meta name="robots" content="noindex">
@@ -261,6 +261,18 @@ html.rp-dark .rp-page p:first-child::first-letter{color:#34d399}
    same places. */
 .rp-shot{padding:.35rem;max-width:720px;background:var(--sheet)}
 .rp-shot .rp-img{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+
+/* The pages of a scanned book are pictures of paper. A student has to be able
+   to make them bigger to read the small print, so the picture can be pinched,
+   double-tapped or zoomed with the buttons, and it can be dragged sideways
+   once it is bigger than the screen. */
+.rp-zoomwrap{position:relative;overflow:hidden;border-radius:8px;background:#fff}
+.rp-zoomwrap.zoomed{cursor:grab}
+.rp-zoomwrap.zoomed .rp-img{max-width:none}
+.rp-zoomwrap.dragging{cursor:grabbing}
+.rp-zoomhint{position:absolute;right:8px;top:8px;z-index:2;background:rgba(15,23,42,.72);color:#fff;border-radius:999px;
+  padding:.28rem .6rem;font-size:.68rem;font-weight:600;pointer-events:none;opacity:0;transition:opacity .2s ease}
+.rp-zoomwrap.zoomed .rp-zoomhint{opacity:1}
 .rp-shot .rp-num{right:20px;bottom:12px;background:var(--sheet);padding:.15rem .45rem;border-radius:999px;border:1px solid var(--line)}
 .rp-shot p:first-child::first-letter{font-size:inherit;float:none;margin:0;font-weight:inherit;color:inherit}
 
@@ -351,7 +363,10 @@ html.rp-dark .rp-end .kicker{color:#34d399}
     <?php foreach ($pages as $i => $page): ?>
       <article class="rp-page<?php echo $page['kind'] === 'image' ? ' rp-shot' : ''; ?>" data-page="<?php echo $i + 1; ?>">
         <?php if ($page['kind'] === 'image'): ?>
-          <img class="rp-img" src="<?php echo htmlspecialchars($page['src']); ?>" alt="Page <?php echo $page['folio'] > 0 ? $page['folio'] : ($i + 1); ?> of <?php echo htmlspecialchars((string)$novel['title']); ?>" loading="lazy" decoding="async">
+          <div class="rp-zoomwrap" data-zoom="1">
+            <img class="rp-img" src="<?php echo htmlspecialchars($page['src']); ?>" alt="Page <?php echo $page['folio'] > 0 ? $page['folio'] : ($i + 1); ?> of <?php echo htmlspecialchars((string)$novel['title']); ?>" loading="lazy" decoding="async">
+            <span class="rp-zoomhint">Pinch or double&#8209;tap to zoom</span>
+          </div>
         <?php else: ?>
           <?php foreach (preg_split('/\n\s*\n/', $page['text']) ?: [] as $paragraph): ?>
             <p><?php echo nl2br(htmlspecialchars(trim($paragraph))); ?></p>
@@ -401,6 +416,10 @@ html.rp-dark .rp-end .kicker{color:#34d399}
   <div class="rp-size"<?php echo $isScan ? ' style="display:none"' : ''; ?>>
     <button id="rpSmaller" type="button" aria-label="Smaller text">A&minus;</button>
     <button id="rpBigger" type="button" aria-label="Bigger text">A+</button>
+  </div>
+  <div class="rp-size" id="rpZoomBar"<?php echo $isScan ? '' : ' style="display:none"'; ?>>
+    <button id="rpZoomOut" type="button" aria-label="Zoom out">&minus;</button>
+    <button id="rpZoomIn" type="button" aria-label="Zoom in">+</button>
   </div>
   <button class="rp-nav" id="rpNext" aria-label="Next page"><i class="fa-solid fa-chevron-down"></i></button>
 </div>
@@ -487,6 +506,119 @@ html.rp-dark .rp-end .kicker{color:#34d399}
   }, { passive: true });
 
   show(0);
+
+  /* Zoom for the scanned pages.
+     A scanned page is a picture of paper. The print on it is small, and a
+     student reading it on a phone has to be able to make it bigger. The
+     picture is enlarged inside its own frame, so the frame scrolls sideways
+     and the page around it stays where it is. Pinch, double tap or the
+     buttons all work, and the size is remembered on the phone. */
+  var wrappers = Array.prototype.slice.call(document.querySelectorAll('.rp-zoomwrap'));
+  if (wrappers.length) {
+    var MIN = 1, MAX = 5;
+    var zooms = [];
+
+    function apply(wrap) {
+      var z = zooms[wrappers.indexOf(wrap)] || 1;
+      var img = wrap.querySelector('.rp-img');
+      if (!img) return;
+      var base = wrap.clientWidth;
+      img.style.width = Math.round(base * z) + 'px';
+      img.style.maxWidth = 'none';
+      wrap.classList.toggle('zoomed', z > 1.01);
+      try { localStorage.setItem('msb-novel-zoom', String(z)); } catch (e) {}
+    }
+
+    var saved = 1;
+    try { saved = parseFloat(localStorage.getItem('msb-novel-zoom')) || 1; } catch (e) {}
+    saved = Math.min(MAX, Math.max(MIN, saved));
+
+    wrappers.forEach(function (wrap, i) {
+      zooms[i] = 1;
+      wrap.style.overflowX = 'auto';
+      wrap.style.overflowY = 'hidden';
+      wrap.style.webkitOverflowScrolling = 'touch';
+
+      // Double tap zooms in, and again zooms back out.
+      var lastTap = 0;
+      wrap.addEventListener('click', function (e) {
+        var now = Date.now();
+        if (now - lastTap < 320) {
+          var z = zooms[i];
+          zooms[i] = z > 1.2 ? 1 : 2.4;
+          apply(wrap);
+          wrap.scrollLeft = 0;
+          e.preventDefault();
+        }
+        lastTap = now;
+      });
+
+      // Pinch with two fingers.
+      var startDist = 0, startZoom = 1;
+      function distance(touches) {
+        var dx = touches[0].clientX - touches[1].clientX;
+        var dy = touches[0].clientY - touches[1].clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+      wrap.addEventListener('touchstart', function (e) {
+        if (e.touches.length === 2) {
+          startDist = distance(e.touches);
+          startZoom = zooms[i];
+        }
+      }, { passive: true });
+      wrap.addEventListener('touchmove', function (e) {
+        if (e.touches.length === 2 && startDist > 0) {
+          e.preventDefault();
+          var factor = distance(e.touches) / startDist;
+          zooms[i] = Math.min(MAX, Math.max(MIN, startZoom * factor));
+          apply(wrap);
+        }
+      }, { passive: false });
+      wrap.addEventListener('touchend', function () { startDist = 0; }, { passive: true });
+
+      // Ctrl and the wheel zoom on a computer.
+      wrap.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        var z = zooms[i] * (e.deltaY < 0 ? 1.15 : 0.87);
+        zooms[i] = Math.min(MAX, Math.max(MIN, z));
+        apply(wrap);
+      }, { passive: false });
+    });
+
+    var zoomIn = document.getElementById('rpZoomIn');
+    var zoomOut = document.getElementById('rpZoomOut');
+    function stepAll(direction) {
+      for (var i = 0; i < wrappers.length; i++) {
+        var z = zooms[i] + direction;
+        zooms[i] = Math.min(MAX, Math.max(MIN, z));
+        apply(wrappers[i]);
+      }
+    }
+    if (zoomIn) zoomIn.addEventListener('click', function () { stepAll(0.5); });
+    if (zoomOut) zoomOut.addEventListener('click', function () { stepAll(-0.5); });
+
+    // A bigger picture is a bigger page, so the frame grows with it and the
+    // reader can scroll sideways with a finger.
+    function refit() {
+      for (var i = 0; i < wrappers.length; i++) {
+        var img = wrappers[i].querySelector('.rp-img');
+        if (!img) continue;
+        img.style.width = Math.round(wrappers[i].clientWidth * zooms[i]) + 'px';
+      }
+    }
+    window.addEventListener('resize', refit);
+    window.addEventListener('load', refit);
+    setTimeout(refit, 60);
+
+    // The saved size is applied once the pictures know how wide they are.
+    if (saved > 1.01) {
+      setTimeout(function () {
+        for (var i = 0; i < wrappers.length; i++) { zooms[i] = saved; apply(wrappers[i]); }
+        refit();
+      }, 40);
+    }
+  }
 })();
 </script>
 <?php endif; ?>
