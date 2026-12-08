@@ -60,8 +60,15 @@ if (!$chapter && $novel && $number > 0) {
 $chapterIndex = -1;
 $prev = null;
 $next = null;
+// A chapter is found by its own number in the database. A chapter that is
+// only in the files has no number of its own, so it is found by the number it
+// holds inside the book - which is what the page is asked for.
+$chapterId = (int)($chapter['id'] ?? 0);
+$chapterNumber = (int)($chapter['chapter_number'] ?? 0);
 foreach ($chapters as $i => $c) {
-    if ((int)$c['id'] === (int)($chapter['id'] ?? 0)) {
+    $sameId = $chapterId > 0 && (int)($c['id'] ?? 0) === $chapterId;
+    $sameNumber = $chapterId <= 0 && (int)($c['chapter_number'] ?? 0) === $chapterNumber;
+    if ($sameId || $sameNumber) {
         $chapterIndex = $i;
         $prev = $chapters[$i - 1] ?? null;
         $next = $chapters[$i + 1] ?? null;
@@ -171,7 +178,12 @@ $pageEnd = (int)($chapter['page_end'] ?? 0);
 $cover = trim((string)($novel['cover_image'] ?? ''));
 $coverUrl = $cover !== '' ? SITE_URL . '/' . ltrim($cover, '/') : '';
 
-$novelUrl = SITE_URL . '/novel.php?id=' . (int)$novel['id'];
+// A book that is in the database is named by its number; a book that is only
+// in the files is named by its own name, so the link always leads back to the
+// book the reader came from.
+$novelUrl = (int)$novel['id'] > 0
+    ? SITE_URL . '/novel.php?id=' . (int)$novel['id']
+    : SITE_URL . '/novel.php?slug=' . urlencode((string)($novel['slug'] ?? ''));
 $readerUrl = SITE_URL . '/novel_reader.php?novel=' . (int)$novel['id'] . '&chapter=' . (int)$chapter['id'];
 $appUrl = SITE_URL . '/app.php';
 

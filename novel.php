@@ -44,7 +44,9 @@ $hasCbt = !empty($novel['cbt_quiz_id']);
 $page_title = $novel['title'] . ' — Full Chapter List & Summary';
 $page_description = 'Read ' . $novel['title'] . ' by ' . $novel['author'] . ' chapter by chapter. '
     . 'Full chapter list with page ranges, themes, characters and a clean reading of every chapter.';
-$canonicalNovel = SITE_URL . '/novel.php?id=' . (int)$novel['id'];
+$canonicalNovel = (int)$novel['id'] > 0
+    ? SITE_URL . '/novel.php?id=' . (int)$novel['id']
+    : SITE_URL . '/novel.php?slug=' . urlencode((string)($novel['slug'] ?? ''));
 
 require_once __DIR__ . '/includes/header.php';
 ?>
