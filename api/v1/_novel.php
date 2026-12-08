@@ -87,6 +87,16 @@ function api_novel_detail(array $novel, array $chapters): array
     $card['themes']     = api_novel_lines($novel['themes'] ?? null);
     $card['characters'] = api_novel_lines($novel['characters'] ?? null);
     $card['synopsis']   = (string)($novel['synopsis'] ?? '');
+
+    // A book is ready when its chapters carry the real pages of the printed
+    // book. The rest are marked as being prepared, so that the phone never
+    // shows anything that is not the book.
+    $ready = false;
+    foreach ($chapters as $chapter) {
+        if (trim((string)($chapter['pages'] ?? '')) !== '') { $ready = true; break; }
+    }
+    $card['ready'] = $ready;
+
     $card['chapters']   = array_map(static function (array $chapter): array {
         return [
             'id'             => (int)$chapter['id'],
@@ -97,6 +107,7 @@ function api_novel_detail(array $novel, array $chapters): array
             'summary'        => mb_strimwidth(strip_tags((string)($chapter['summary'] ?? '')), 0, 180, '…'),
             'key_points'     => api_novel_lines($chapter['key_points'] ?? null),
             'word_count'     => (int)($chapter['word_count'] ?? 0),
+            'has_pages'      => trim((string)($chapter['pages'] ?? '')) !== '',
         ];
     }, $chapters);
     return $card;

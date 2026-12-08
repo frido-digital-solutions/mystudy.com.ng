@@ -68,6 +68,7 @@ require_once __DIR__ . '/includes/header.php';
 .nd-btn{display:inline-flex;align-items:center;gap:.45rem;padding:.68rem 1.15rem;border-radius:999px;font-weight:700;font-size:.88rem;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:.15s ease}
 .nd-btn-primary{background:#10b981;color:#fff;box-shadow:0 8px 20px rgba(16,185,129,.28)}
 .nd-btn-primary:hover{background:#059669;color:#fff}
+.nd-btn-primary.is-soon{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;border-color:rgba(255,255,255,.28);cursor:default}
 .nd-btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)}
 .nd-btn-ghost:hover{background:rgba(255,255,255,.2);color:#fff}
 .nd-btn-app{background:#fff;color:#0f172a}
@@ -155,10 +156,24 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
 
                 <div class="nd-actions">
+                    <?php
+                    // A book is ready to read when its chapters carry the real
+                    // pages of the printed book. The rest are marked as being
+                    // prepared, so that no student ever reads something that
+                    // is not the book.
+                    $ready = false;
+                    foreach ($chapters as $c) {
+                        if (trim((string)($c['pages'] ?? '')) !== '') { $ready = true; break; }
+                    }
+                    ?>
                     <?php if ($chapters): ?>
-                        <a class="nd-btn nd-btn-primary" href="<?php echo SITE_URL; ?>/novel_reader.php?novel=<?php echo (int)$novel['id']; ?>&chapter=<?php echo (int)$chapters[0]['id']; ?>">
-                            <i class="fas fa-book-open"></i> Start reading
-                        </a>
+                        <?php if ($ready): ?>
+                            <a class="nd-btn nd-btn-primary" href="<?php echo SITE_URL; ?>/novel_reader.php?novel=<?php echo (int)$novel['id']; ?>&chapter=<?php echo (int)$chapters[0]['id']; ?>">
+                                <i class="fas fa-book-open"></i> Start reading
+                            </a>
+                        <?php else: ?>
+                            <span class="nd-btn nd-btn-primary is-soon"><i class="fas fa-clock"></i> Pages coming soon</span>
+                        <?php endif; ?>
                     <?php endif; ?>
                     <?php if ($soft !== ''): ?>
                         <a class="nd-btn nd-btn-ghost" href="<?php echo htmlspecialchars($soft); ?>" target="_blank" rel="noopener">
@@ -242,7 +257,9 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="nd-chmain">
                             <h3 class="nd-chtitle"><?php echo htmlspecialchars((string)$c['title']); ?></h3>
                             <div class="nd-chmeta">
-                                <?php if ((int)($c['page_start'] ?? 0) > 0): ?>
+                                <?php if (trim((string)($c['pages'] ?? '')) === ''): ?>
+                                    <span><i class="far fa-clock"></i>Pages coming soon</span>
+                                <?php elseif ((int)($c['page_start'] ?? 0) > 0): ?>
                                     <span><i class="far fa-file-alt"></i>Pages <?php echo (int)$c['page_start']; ?>&ndash;<?php echo (int)$c['page_end']; ?></span>
                                 <?php endif; ?>
                                 <?php if ((int)($c['word_count'] ?? 0) > 0): ?>

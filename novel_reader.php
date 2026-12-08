@@ -122,8 +122,10 @@ function msb_chapter_pages(string $content, int $targetChars = 1400): array
  * page number printed on it is kept so the reader can say where it is in the
  * book.
  *
- * A book that has not been scanned yet falls back to the text of the chapter,
- * cut into pages by msb_chapter_pages.
+ * A book that has not been scanned yet is not read here at all. Nothing is
+ * shown that is not the real book, so the reader says the pages are being
+ * prepared and leaves the student with the chapter list, the soft copy and
+ * the rest of the shelf.
  */
 function msb_reader_pages(array $chapter): array
 {
@@ -143,11 +145,6 @@ function msb_reader_pages(array $chapter): array
                 ];
             }
         }
-    }
-    if ($out) return $out;
-
-    foreach (msb_chapter_pages((string)($chapter['content'] ?? '')) as $text) {
-        $out[] = ['kind' => 'text', 'text' => $text, 'folio' => 0];
     }
     return $out;
 }
@@ -322,8 +319,8 @@ html.rp-dark .rp-end .kicker{color:#34d399}
 <main class="rp-doc" id="rpDoc">
   <?php if (!$pages): ?>
     <div class="rp-state">
-      <h1>This chapter is being written</h1>
-      <p>The book and its chapter list are here; the text of this chapter is still being prepared.</p>
+      <h1>The pages of this book are being prepared</h1>
+      <p>Only the real pages of the printed book are shown here, so that what you read is exactly the book you were given at registration. This chapter is being scanned now.</p>
       <a class="rp-cta" href="<?php echo htmlspecialchars($novelUrl); ?>"><i class="fa-solid fa-book"></i> Back to the novel</a>
     </div>
   <?php else: ?>
