@@ -126,6 +126,29 @@ RewriteRule ^(.+)$ $1.php [L,QSA]
     </IfModule>
 </FilesMatch>
 
+# Two files have to reach whoever asks for them, even though the server
+# denies .json files by default.
+#
+# assetlinks.json is the file Android reads to check that the app belongs to
+# this website. Without it Android decides the site and the app are
+# unrelated, and a link to the site never offers the app as "open with".
+#
+# manifest.json is the PWA manifest - the file that tells a phone what the
+# installed site is, and that lets it be installed to the home screen.
+#
+# The rule gives access back by name. It is meant to work even where
+# something above this file took it away, because that is the whole point:
+# these two files have to be served.
+<FilesMatch "^(assetlinks\.json|manifest\.json)$">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</FilesMatch>
+
 # Custom Error Pages
 ErrorDocument 404 /index.php
 ErrorDocument 403 /index.php
