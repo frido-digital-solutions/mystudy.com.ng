@@ -170,17 +170,42 @@ function msb_novel_chapter_texts(string $slug): array
                 $point = trim((string)$point);
                 if ($point !== '') $points[] = $point;
             }
-            $out[$number] = [
+            $chapter = [
                 'title'      => trim((string)($entry['title'] ?? '')),
                 'summary'    => trim((string)($entry['summary'] ?? '')),
                 'key_points' => $points,
                 'content'    => trim((string)($entry['content'] ?? '')),
             ];
+
+            // A chapter that has been written is never replaced by one that has
+            // not. Some books are written in two files - the first ten chapters
+            // in one and the rest in another - and a chapter left as a
+            // placeholder in the second file must not quietly take the place of
+            // the real one in the first.
+            if (isset($out[$number]) && msb_novel_chapter_is_placeholder($chapter)) {
+                continue;
+            }
+            $out[$number] = $chapter;
         }
     }
     ksort($out);
     $cache[$slug] = $out;
     return $out;
+}
+
+/**
+ * Is this chapter still a placeholder rather than a chapter?
+ *
+ * @param array{summary?:string, content?:string, key_points?:array} $chapter
+ */
+function msb_novel_chapter_is_placeholder(array $chapter): bool
+{
+    $summary = trim((string)($chapter['summary'] ?? ''));
+    $content = trim((string)($chapter['content'] ?? ''));
+    if (strcasecmp($summary, 'PLACEHOLDER') === 0) return true;
+    if (strcasecmp($content, 'PLACEHOLDER') === 0) return true;
+    if ($summary === '' && $content === '' && empty($chapter['key_points'])) return true;
+    return false;
 }
 
 /**

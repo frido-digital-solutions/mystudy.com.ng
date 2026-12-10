@@ -318,92 +318,167 @@ class Push
         $messages = [];
         $picture = api_push_asset_url($from['profile_picture'] ?? null);
         foreach ($tokens as $t) {
-            $isIos = $t['platform'] === 'ios';
-
-            $content = [
-                'to' => $t['token'],
-                // The title and the text travel at the top of the payload, and
-                // that is what makes the difference between a notification that
-                // arrives and one that does not.
-                //
-                // A message that carries only data is handed to the app, and
-                // the app is the only thing that can give it a Reply box, a
-                // channel, and one notification per conversation instead of
-                // four. But a message handed to an app that is not running
-                // never arrives at all: the phone cannot draw it, and the
-                // message is simply dropped.
-                //
-                // So the title and the text go at the top as well. The phone
-                // draws those itself, at once, whether or not the app is
-                // running - and the data map underneath still carries
-                // everything the app needs when it is awake: which thread it
-                // is, where it opens, and which set of buttons to put under
-                // it.
-                'title' => (string)$from['name'],
-                'body' => $text,
-                'sound' => 'default',
-                'priority' => 'high',
-                'data' => [
-                    'conversation_id' => (string)$conversationId,
-                    'message_id' => (string)$messageId,
-                    'sender_id' => (string)$senderId,
-                    // How many messages are waiting in this conversation, so
-                    // the phone can say so even when it draws the notice
-                    // itself.
-                    'unread_count' => (string)$unreadCount,
-                    'sender_name' => (string)$from['name'],
-                    'picture' => $picture,
-                    'screen' => 'conversation',
-                    // What the shade shows, in the keys the phone reads when it
-                    // draws the notification itself.
-                    'title' => (string)$from['name'],
-                    'message' => $text,
-                    'channelId' => 'messages',
-                    // The tag is the notification's own name on the phone. One
-                    // tag per conversation means the fourth message from the
-                    // same person replaces the third instead of standing beside
-                    // it, which is how a chat is supposed to behave.
-                    'tag' => 'conversation-' . $conversationId,
-                    'threadIdentifier' => 'conversation-' . $conversationId,
-                    'sound' => 'default',
-                    'vibrate' => 'true',
-                ],
-                'collapseId' => 'conversation-' . $conversationId,
-                'threadId' => 'conversation-' . $conversationId,
-                'channelId' => 'messages',
-                // The tag at the top of the payload is the one the phone obeys
-                // when it draws the notification itself, with the app closed.
-                // The tag inside the data map is the one the app obeys when it
-                // draws it. Both are needed, and both say the same thing: this
-                // notification belongs to this conversation, so the next
-                // message from the same person replaces it instead of leaving
-                // four of them side by side in the shade.
-                'tag' => 'conversation-' . $conversationId,
-            ];
-            if ($picture !== '') {
-                // A face on the notification is the difference between a message
-                // and a system alert. The phone pulls this URL itself, so the
-                // picture never passes through a third-party push service.
-                $content['richContent'] = ['image' => $picture];
-            }
-            if ($t['rich']) {
-                // The Reply box and Mark as read are buttons the phone already
-                // knows about, registered by the app under this one id. A device
-                // running Expo Go never claims `rich`, so it is not sent an id it
-                // has no buttons for.
-                //
-                // The id has to travel twice. iOS reads it from the top level of
-                // the payload, but Android reads it from the *data* map - the
-                // buttons are drawn from there and nowhere else, which is why a
-                // notification could arrive with a name, a face and a message
-                // and still have no Reply box under it.
-                $content['categoryId'] = 'message';
-                $content['data']['categoryId'] = 'message';
-            }
-            $messages[] = $content;
+            $messages[] = $this->chatMessagePayload(
+                $t,
+                $conversationId,
+                $senderId,
+                $messageId,
+                (string)$from['name'],
+                $text,
+                $unreadCount,
+                $picture
+            );
         }
 
         $this->send($messages, $tokens);
+    }
+
+    /**
+     * The message one phone is sent.
+     *
+     * One message, three shapes - and the difference between them is not a
+     * detail, it is the difference between a notification with a Reply box
+     * under it and one without.
+     *
+     * WHAT THE PHONE DOES WITH THE TOP OF THE PAYLOAD
+     *
+     * Anything left at the top of the payload (the title, the text, the sound)
+     * is turned into the notification the phone's own system draws by itself.
+     * That notification is drawn by the system, and the system knows nothing
+     * about the Reply box and the Mark as read button this app registered -
+     * so a message that carries its title at the top arrives with no buttons
+     * under it, however rich the phone is.
+     *
+     * A message that is only data is handed to the app's own library instead.
+     * That library builds the notification itself, reads the title and the
+     * text out of the data map, reads the category out of the data map too -
+     * and attaches the buttons the app registered under that category. So the
+     * phone shows the same thing, with the buttons under it, whether the app
+     * is running or not.
+     *
+     * So:
+     *   · a phone that registered itself as `rich` on Android is sent a
+     *     message that is only data, and gets the buttons;
+     *   · iOS reads the category from the top of the payload, so it keeps the
+     *     title and the text there and gets the buttons that way;
+     *   · a phone with no buttons to show (one running inside Expo Go) is
+     *     better served by the system drawing the notification: it arrives
+     *     even if the app is not running, and nothing is missing from it.
+     *
+     * @param array{token:string, rich:bool, platform:string} $device
+     * @return array<string,mixed> the message, as it goes to the push service
+     */
+    private function chatMessagePayload(
+        array $device,
+        int $conversationId,
+        int $senderId,
+        int $messageId,
+        string $senderName,
+        string $text,
+        int $unreadCount,
+        string $picture
+    ): array {
+        $isIos = $device['platform'] === 'ios';
+        // A phone that registered itself as `rich` is a phone that carries
+        // the Reply box and the Mark as read button.
+        $rich = (bool)$device['rich'];
+
+        $content = [
+            'to' => $device['token'],
+            'priority' => 'high',
+            'data' => [
+                'conversation_id' => (string)$conversationId,
+                'message_id' => (string)$messageId,
+                'sender_id' => (string)$senderId,
+                // How many messages are waiting in this conversation, so
+                // the phone can say so even when it draws the notice
+                // itself.
+                'unread_count' => (string)$unreadCount,
+                'sender_name' => $senderName,
+                'picture' => $picture,
+                'screen' => 'conversation',
+                // What the shade shows, in the keys the phone reads when it
+                // draws the notification itself.
+                'title' => $senderName,
+                'message' => $text,
+                'channelId' => 'messages',
+                // The tag is the notification's own name on the phone. One
+                // tag per conversation means the fourth message from the
+                // same person replaces the third instead of standing beside
+                // it, which is how a chat is supposed to behave.
+                'tag' => 'conversation-' . $conversationId,
+                'threadIdentifier' => 'conversation-' . $conversationId,
+                'sound' => 'default',
+                'vibrate' => 'true',
+            ],
+        ];
+
+        if ($rich) {
+            // The Reply box and Mark as read are buttons the phone already
+            // knows about, registered by the app under this one id. A device
+            // running Expo Go never claims `rich`, so it is not sent an id it
+            // has no buttons for.
+            //
+            // The id has to travel twice. iOS reads it from the top level of
+            // the payload, but Android reads it from the *data* map - the
+            // buttons are drawn from there and nowhere else.
+            //
+            // On Android it stays in the data map only. Anything left at the
+            // top of the payload is turned into the notification the system
+            // draws by itself, and a notification the system draws has no
+            // Reply box under it - which is the whole thing this id is for.
+            if ($isIos) $content['categoryId'] = 'message';
+            $content['data']['categoryId'] = 'message';
+        }
+
+        if ($isIos || !$rich) {
+            // The title and the text travel at the top of the payload, and
+            // that is what makes the difference between a notification that
+            // arrives and one that does not.
+            //
+            // A message that carries only data is handed to the app, and
+            // the app is the only thing that can give it a Reply box, a
+            // channel, and one notification per conversation instead of
+            // four. But a message handed to an app that is not running
+            // never arrives at all: the phone cannot draw it, and the
+            // message is simply dropped.
+            //
+            // So the title and the text go at the top as well. The phone
+            // draws those itself, at once, whether or not the app is
+            // running - and the data map underneath still carries
+            // everything the app needs when it is awake: which thread it
+            // is, where it opens, and which set of buttons to put under
+            // it.
+            //
+            // iOS reads the category from the top of the payload, so a
+            // phone with buttons to show keeps the title there. Android
+            // reads the category from the data map only, and a phone that
+            // has no buttons to show loses nothing by having the system
+            // draw it.
+            $content['title'] = $senderName;
+            $content['body'] = $text;
+            $content['sound'] = 'default';
+            $content['collapseId'] = 'conversation-' . $conversationId;
+            $content['threadId'] = 'conversation-' . $conversationId;
+            $content['channelId'] = 'messages';
+            // The tag at the top of the payload is the one the phone obeys
+            // when it draws the notification itself, with the app closed.
+            // The tag inside the data map is the one the app obeys when it
+            // draws it. Both are needed, and both say the same thing: this
+            // notification belongs to this conversation, so the next
+            // message from the same person replaces it instead of leaving
+            // four of them side by side in the shade.
+            $content['tag'] = 'conversation-' . $conversationId;
+        }
+
+        if ($picture !== '' && $isIos) {
+            // A face on the notification is the difference between a message
+            // and a system alert. The phone pulls this URL itself, so the
+            // picture never passes through a third-party push service.
+            $content['richContent'] = ['image' => $picture];
+        }
+
+        return $content;
     }
 
     /**

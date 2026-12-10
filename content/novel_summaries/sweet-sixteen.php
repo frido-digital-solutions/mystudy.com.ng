@@ -1,0 +1,33 @@
+<?php
+/**
+ * Whole-book summary for Sweet Sixteen by Bolaji Abdullahi.
+ * Written for students who must answer exam questions on this book.
+ */
+
+return [
+    'summary' => "Sweet Sixteen is the story of Aliya Bello, a sixteen-year-old girl in a Nigerian boarding school, told in her own words. She is an only child, she has asthma, and she is a plump girl who keeps reminding her father that at sixteen she is no longer a child but a young adult. On her sixteenth birthday, instead of the usual card, her father Mr Bello sends a present and a letter of sixteen pages, one page for each year of her life, each page a lesson on how to live. The letter becomes the frame of the book: the seven chapters are built out of the conversations Mr Bello and Aliya have had.\n\nIn 'The Letter' we meet the girl, her school, and the Principal, a friend of her father who passes on her birthday cards. In 'The Drive' her father takes her on a long car journey to speak to her about puberty, sex and pregnancy, and about the hawkers they see in the traffic, telling her that he hawked as a boy himself, so that she learns to respect people who struggle. 'Work' deals with her future: she first wanted to study medicine but cannot stand the sight of blood, and after reading John Grisham's novels she turns to law; her father will not force a career on her, and he praises honest work, so that Aliya works her Chemistry grade up from C to A. In 'The Gandhi Test' he gives her a simple rule: if you would not mind other people knowing what you are doing, it is probably right, but if you have to hide it, it is probably wrong. 'Dating' puts that rule to the test on Valentine's Day, when Bobo, whose real name is Tokunbo Alabi, gives her a teddy bear but later turns to Morayo and moves to Ireland, Zak sends a teasing love note, and Akin plays the 'King of boys'. 'Stereotype' shows Rebecca repeating that Muslims are violent, and Aliya learning to judge people by what they do, not by their religion or tribe. 'Beauty' is about her body: her Biology teacher and Bunmi mock her weight, and her father teaches her that true beauty is character, not appearance. Aliya decides to run for Head Girl and to give the school clinic a nebuliser for students with asthma like hers, and the book closes with her father's story of a hunter, which teaches that each generation must pass on the good it has received.",
+    'exam_focus' => "Know these facts cold. The narrator is Aliya Bello, sixteen years old, an only child in boarding school who has asthma and is called 'My First Lady' by her father. Mr Bello, her father, is a journalist who grew up hawking; Mrs Bello, her mother, is a nurse. On her sixteenth birthday Aliya receives a card and a letter of sixteen pages titled 'Letter to My Daughter', one page for each year of her life. The seven chapters are The Letter, The Drive, Work, The Gandhi Test, Dating, Stereotype and Beauty. The Gandhi Test means: if you would not mind others knowing what you are doing, it is probably right; if you must hide it, it is probably wrong. Bobo (Tokunbo Alabi) gives her a Valentine's teddy bear, later turns to Morayo and moves to Ireland; Zak sends a joking love note; Akin is the 'King of boys'. Rebecca says Muslims are violent, and Aliya learns to judge people by their actions. Her Biology teacher and Bunmi mock her weight, and beauty is redefined as character. Aliya turns from medicine to law, raises her Chemistry grade from C to A, and decides to run for Head Girl. The book ends with her father's story of a hunter, on passing good things to the next generation.",
+    'themes' => [
+        'Parent and child communication: the whole book is built on Mr Bello talking openly with Aliya about sex, work, dating, prejudice and beauty, so that she learns from her father instead of from rumour',
+        'Growing up and sex education: the car journey in The Drive and the Dating chapter teach Aliya about puberty, pregnancy and the difference between a passing crush and real love',
+        'The value of hard work: Mr Bello grew up hawking, Mrs Bello nurses, and Aliya is taught that labour of any kind brings dignity, and she answers by raising her Chemistry grade from C to A',
+        'Honesty and self-control: the Gandhi Test gives Aliya a simple measure for right and wrong, and she learns to judge boys by their conduct rather than their declarations',
+        'Religious and social prejudice: Rebecca\'s remark that Muslims are violent shows a label used in place of evidence, and Aliya learns to judge people one by one, including her own prejudice against Christians',
+        'Beauty and self-esteem: her Biology teacher and Bunmi mock her weight, and the novel answers them by redefining beauty as character, kindness and usefulness rather than appearance',
+        'Choosing a career: Aliya moves from medicine, which she cannot face, to law, and her father teaches that parents should guide their children\'s choices rather than make them',
+        'Passing good things on: the closing story of the hunter says that each generation must hand on the good it received, so the letter Aliya receives becomes a letter she must pass on',
+    ],
+    'characters' => [
+        ['Aliya Bello', 'the narrator; sixteen, an only child in boarding school with asthma, who longs to be treated as a young adult and receives a sixteen-page letter from her father'],
+        ['Mr Bello', 'Aliya\'s father, a journalist who grew up hawking, patient and wise, whose letter of sixteen lessons frames the book'],
+        ['Mrs Bello', 'Aliya\'s mother, a nurse, who shows by her discipline and sacrifice what honest work means'],
+        ['Bobo (Tokunbo Alabi)', 'the boy who gives Aliya a Valentine\'s teddy bear, who later turns to Morayo and eventually moves to Ireland'],
+        ['Morayo', 'the schoolgirl to whom Bobo turns his attention after giving Aliya the teddy bear'],
+        ['Zak', 'the boy who sends Aliya a joking love note on Valentine\'s Day'],
+        ['Akin', 'the playful boy who calls himself the \'King of boys\' and performs confidence rather than possessing it'],
+        ['Rebecca', 'the schoolmate who says that Muslims are violent, and who makes Aliya answer for people she has never met'],
+        ['Bunmi', 'the schoolmate who mocks Aliya\'s weight and so gives her the central pain of the beauty chapter'],
+        ['The Biology teacher', 'the teacher who mocks Aliya\'s weight, showing that body shaming is taught inside the school as well'],
+        ['The Principal', 'Mr Bello\'s friend at the school, who passes on Aliya\'s birthday cards'],
+    ],
+];

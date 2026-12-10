@@ -177,11 +177,4 @@ Meanwhile the reader is given the family's own version of the world, in which Ma
 Exam focus: The village friendships of Obu are with Oti and with Samuel, the eldest and the one Umuchukwu calls the bully and the trickster, and with David, whose father is a constable at Nnewi and who alone speaks pidgin English well; the boys raid cattle, including Mr Etim's cow which they kill and eat, and a group of five including Obu, Oti and David intend to debut their masquerade at the cinema show at ilo hockey, while Samuel is refused admission to the group and the five pledge never to admit anyone again.",
     ],
 
-    4 => [
-        'title' => '',
-        'summary' => 'PLACEHOLDER',
-        'key_points' => [],
-        'content' => "PLACEHOLDER",
-    ],
-
 ];
