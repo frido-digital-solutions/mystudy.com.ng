@@ -67,9 +67,10 @@ return [
             ['Mrs Deji', 'Uncle Deji\'s wife, a lawyer and drinks seller, cruel to Ade until she goes blind'],
             ['Simi (Similoluwa)', 'the kind daughter of the family, and the one who keeps the home together'],
             ['Jerry', 'Ade\'s school friend who becomes an armed robber and ends in prison'],
-            ['Mr Fredrick Induibuisi', 'the Igbo school counsellor who becomes his mentor and gives him the hunter-and-wolf story'],
+            ['Mr Fredrick Induibuisi', 'the Igbo school counsellor who becomes his mentor, teaches him the SMART method and gives him a Nokia phone'],
             ['Mr Nagoma Maikasua', 'the Hausa driver from Katsina who becomes like an uncle to him'],
             ['Mrs Bunmi Akintunde', 'the hotel owner wrongly accused of murder, who later adopts Ade'],
+            ['Mr Dominic Otche', 'the complainant in the murder case and the man Ade overhears at the hotel gate; he is the murderer'],
         ],
         'chapters' => [
             ['number' => 1, 'title' => 'Reality Check', 'pages' => [0, 0]],

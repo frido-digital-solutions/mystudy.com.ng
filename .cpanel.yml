@@ -128,6 +128,13 @@ deployment:
     # updates - it never deletes - so running it on every deploy is safe.
     - DEPLOYPATH=$(sh deploy/target.sh) && cd "$DEPLOYPATH" && php cli/seed_novels.php || true
 
+    # The Wounds to Wings challenge is written in a file, like the novel
+    # catalogue, and this script puts it into the database: the challenge row,
+    # its thirty questions and their answers. It matches the challenge on its
+    # slug and a question on its wording, so a deploy updates what is already
+    # there and never takes away a question a student has already sat.
+    - DEPLOYPATH=$(sh deploy/target.sh) && cd "$DEPLOYPATH" && php cli/seed_novel_challenge.php || true
+
     # The doorways once more, as a safety net: if anything below changed them,
     # they are put back exactly as the repository has them.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f .htaccess index.php bootstrap.php $DEPLOYPATH || true

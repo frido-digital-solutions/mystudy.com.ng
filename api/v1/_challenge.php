@@ -121,6 +121,11 @@ function api_home_challenge_map(array $rows, array $materials, array $questions)
             'required_level' => (int)($c['required_level'] ?? 0),
             'event_start' => $c['event_start'] ?? null,
             'event_end' => $c['event_end'] ?? null,
+            // The book a challenge is about. A challenge about a novel has no
+            // files to hand out, so the app puts a button to the novel in the
+            // place where the attached files would be, and this is what it
+            // reads to know which book to open.
+            'novel_slug' => trim((string)($c['novel_slug'] ?? '')),
             'materials' => $materials[$id] ?? [],
         ];
     }, $rows);
