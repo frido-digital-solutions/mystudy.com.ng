@@ -77,12 +77,25 @@ function msb_store_base64_file(
         api_err('upload_failed', 'Failed to save the uploaded file.', 500);
     }
 
+    // The picture has to be readable by the web server, and not only by the
+    // account that wrote it.
+    //
+    // tempnam() makes a file that only its owner may read - 0600 - and
+    // rename() carries those permissions with it. On the server the pictures
+    // were written by PHP and served by the web user, which is a different
+    // one, so every picture the phone uploaded came back as 403 Forbidden and
+    // the phone drew a broken image in its place. 0644 is the permission an
+    // ordinary file has, and it is what the server's own upload handling
+    // produces.
+    @chmod($saved, 0644);
+
     // A picture is made small enough to travel: the site shows it at a few
     // hundred pixels wide, and nobody needs eight megabytes for that.
     if ($isImage && msb_image_shrink_uploaded($saved) && msb_image_mime($saved) === 'image/jpeg') {
         $smaller = $uploadDir . uniqid($prefix, true) . '_' . time() . '.jpg';
         if (@rename($saved, $smaller)) {
             $saved = $smaller;
+            @chmod($saved, 0644);
         }
     }
 

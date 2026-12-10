@@ -58,6 +58,17 @@ deployment:
     # The doorways first, so the site is never running old entry points
     # against new code underneath them.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f .htaccess index.php bootstrap.php manifest.json robots.txt sw.js $DEPLOYPATH || true
+
+    # The pictures that have already been uploaded are made readable by
+    # everybody, not only by the account that wrote them.
+    #
+    # The web server serves files as its own user, while the pictures were
+    # written by PHP. A file that only its owner may read - which is what a
+    # file made by tempnam() is - comes back as 403 Forbidden, and that is
+    # why every picture the app uploaded was a broken image. The permissions
+    # are added, not replaced, so the account that owns the files keeps its
+    # own.
+    - DEPLOYPATH=$(sh deploy/target.sh) && chmod -R a+rX "$DEPLOYPATH/assets/uploads" "$DEPLOYPATH/uploads" 2>/dev/null || true
     # The file that tells Android this website belongs to the app, so that a
     # student who taps a link on the site gets the app instead of the browser.
     # It has to be served from /.well-known/ with the right type, so the
