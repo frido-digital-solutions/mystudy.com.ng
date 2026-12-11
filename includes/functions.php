@@ -681,6 +681,25 @@ function site_socials() {
 }
 
 /**
+ * The WhatsApp group students are invited into.
+ *
+ * The address is a setting, so it can be changed from the admin panel and the
+ * website and the app show the new one at once - no release, no rebuild.
+ *
+ * @return string The address, or an empty string when there is no group yet.
+ */
+function site_whatsapp_group(): string {
+    $url = trim((string)site_setting('whatsapp_group_link', ''));
+    if ($url === '' || $url === '#') {
+        return '';
+    }
+    if (!preg_match('~^https?://~i', $url)) {
+        $url = 'https://' . $url;
+    }
+    return $url;
+}
+
+/**
  * Redirect to $target and show a toast there.
  *
  * Use this after any action the user triggered, so the result is always visible

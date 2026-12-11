@@ -22,6 +22,10 @@
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/about.php" class="text-decoration-none text-muted transition-all d-inline-block">About Us</a></li>
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/contact.php" class="text-decoration-none text-muted transition-all d-inline-block">Contact Support</a></li>
                         <li class="mb-3"><a href="<?php echo SITE_URL; ?>/blog.php" class="text-decoration-none text-muted transition-all d-inline-block">Latest Blog</a></li>
+                        <?php $msbGroup = site_whatsapp_group(); ?>
+                        <?php if ($msbGroup !== ''): ?>
+                        <li class="mb-3"><a href="<?php echo htmlspecialchars($msbGroup); ?>" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-muted transition-all d-inline-block"><i class="fab fa-whatsapp me-1" style="color:#25D366;"></i> Join our WhatsApp group</a></li>
+                        <?php endif; ?>
                     </ul>
                 </div>
 

@@ -70,6 +70,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'payment_account_number' => $payment_account_number,
             'app_play_link' => trim($_POST['app_play_link'] ?? ''),
             'app_apk_link' => trim($_POST['app_apk_link'] ?? ''),
+            // The WhatsApp group students are invited into. The website shows
+            // it in its footer and the app shows it on its support page, and
+            // both read this one address, so changing it here changes it
+            // everywhere at once.
+            'whatsapp_group_link' => trim($_POST['whatsapp_group_link'] ?? ''),
             'app_gate_guest_questions' => max(0, (int)($_POST['app_gate_guest_questions'] ?? 5)),
             'app_gate_member_questions' => max(0, (int)($_POST['app_gate_member_questions'] ?? 25)),
             // The locked subjects are picked in the panel: an examination, then
@@ -533,6 +538,16 @@ include __DIR__ . '/includes/header.php';
                 <input type="url" class="form-control" id="app_apk_link" name="app_apk_link"
                        placeholder="https://mystudy.com.ng/downloads/app.apk"
                        value="<?php echo htmlspecialchars($settings['app_apk_link'] ?? ''); ?>">
+              </div>
+              <div class="mb-3">
+                <label for="whatsapp_group_link" class="form-label">WhatsApp group link</label>
+                <input type="url" class="form-control" id="whatsapp_group_link" name="whatsapp_group_link"
+                       placeholder="https://chat.whatsapp.com/your-group"
+                       value="<?php echo htmlspecialchars($settings['whatsapp_group_link'] ?? ''); ?>">
+                <div class="form-text">
+                  The invite link to the WhatsApp group. The website shows it in its footer and the
+                  app shows it on its support page. Leave it empty to hide it from both.
+                </div>
               </div>
             </div>
           </div>
