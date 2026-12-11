@@ -228,7 +228,10 @@ class Push
     {
         $read = 0;
         try {
-            $stmt = $this->pdo->prepare('SELECT last_read_message_id FROM message_reads WHERE conversation_id = ? AND user_id = ?');
+            // The furthest the person has read, not the first row: a table
+            // that has collected more than one row for this conversation would
+            // otherwise keep the count of what is unread at its oldest answer.
+            $stmt = $this->pdo->prepare('SELECT MAX(last_read_message_id) FROM message_reads WHERE conversation_id = ? AND user_id = ?');
             $stmt->execute([$conversationId, $recipientId]);
             $read = (int)($stmt->fetchColumn() ?: 0);
         } catch (Throwable $e) {

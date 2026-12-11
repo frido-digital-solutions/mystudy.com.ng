@@ -228,14 +228,18 @@ if ($convId > 0) {
     $gone = $after > 0 ? $msg->getDeletedForEveryoneUpdates($convId, $after) : [];
     $changed = $after > 0 ? $msg->getEditedMessageUpdates($convId, $after) : [];
 
-    $readStmt = $pdo->prepare('SELECT last_read_message_id FROM message_reads WHERE conversation_id = ? AND user_id = ?');
+    $readStmt = $pdo->prepare('SELECT MAX(last_read_message_id) FROM message_reads WHERE conversation_id = ? AND user_id = ?');
     $readStmt->execute([$convId, $userId]);
     $myRead = (int)$readStmt->fetchColumn();
 
     // The partner's own read row gives both halves of the receipt: how far they
     // have got, and the moment they got there. conversation.php only draws the
     // first half as a tick; the phone needs the second for the Info sheet.
-    $pReadStmt = $pdo->prepare('SELECT last_read_message_id, read_at FROM message_reads WHERE conversation_id = ? AND user_id = ?');
+    $pReadStmt = $pdo->prepare(
+        'SELECT last_read_message_id, read_at FROM message_reads
+          WHERE conversation_id = ? AND user_id = ?
+          ORDER BY last_read_message_id DESC LIMIT 1'
+    );
     $pReadStmt->execute([$convId, $partnerId]);
     $pRead = $pReadStmt->fetch(PDO::FETCH_ASSOC) ?: ['last_read_message_id' => 0, 'read_at' => null];
     $partnerRead = (int)$pRead['last_read_message_id'];

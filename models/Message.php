@@ -205,7 +205,7 @@ class Message {
                          AND msg.sender_id != ?
                          AND msg.deleted_for_everyone = 0
                          AND msg.id > COALESCE(
-                             (SELECT mr.last_read_message_id FROM message_reads mr WHERE mr.conversation_id = c.id AND mr.user_id = ?), 0
+                             (SELECT MAX(mr.last_read_message_id) FROM message_reads mr WHERE mr.conversation_id = c.id AND mr.user_id = ?), 0
                          )
                    ) AS unread_count
             FROM conversations c
@@ -236,7 +236,7 @@ class Message {
                   AND msg.sender_id != ?
                   AND msg.deleted_for_everyone = 0
                   AND msg.id > COALESCE(
-                      (SELECT mr.last_read_message_id FROM message_reads mr WHERE mr.conversation_id = c.id AND mr.user_id = ?), 0
+                      (SELECT MAX(mr.last_read_message_id) FROM message_reads mr WHERE mr.conversation_id = c.id AND mr.user_id = ?), 0
                   )
                   AND (
                       (c.user_one_id = ? AND c.deleted_by_user_one = 0)
@@ -504,10 +504,38 @@ class Message {
      * Mark messages as read up to a specific message ID
      */
     public function markAsRead(int $conversationId, int $userId, int $lastMsgId): void {
+        // One row per conversation per person, and the marker only ever moves
+        // forward.
+        //
+        // The row that is already there is updated where it lies. A copy is
+        // made only when there is none - which matters on a table that was
+        // made before the key that keeps one row per conversation existed: a
+        // second copy there would leave the count of what is unread reading
+        // the oldest of the copies, and the number would never come down.
+        $find = $this->pdo->prepare("SELECT id FROM message_reads WHERE conversation_id = ? AND user_id = ? LIMIT 1");
+        $find->execute([$conversationId, $userId]);
+
+        if ($find->fetchColumn()) {
+            $this->pdo->prepare(
+                "UPDATE message_reads
+                    SET last_read_message_id = GREATEST(COALESCE(last_read_message_id, 0), ?), read_at = NOW()
+                  WHERE conversation_id = ? AND user_id = ?"
+            )->execute([$lastMsgId, $conversationId, $userId]);
+
+            // Any older copy of the same row is taken away, so that the count
+            // of what is unread has one answer to give.
+            $this->pdo->prepare(
+                "DELETE FROM message_reads
+                  WHERE conversation_id = ? AND user_id = ? AND last_read_message_id < ?"
+            )->execute([$conversationId, $userId, $lastMsgId]);
+
+            return;
+        }
+
         $this->pdo->prepare("
             INSERT INTO message_reads (conversation_id, user_id, last_read_message_id)
             VALUES (?, ?, ?)
-            ON DUPLICATE KEY UPDATE last_read_message_id = GREATEST(last_read_message_id, VALUES(last_read_message_id)), read_at = NOW()
+            ON DUPLICATE KEY UPDATE last_read_message_id = GREATEST(COALESCE(last_read_message_id, 0), VALUES(last_read_message_id)), read_at = NOW()
         ")->execute([$conversationId, $userId, $lastMsgId]);
     }
 
@@ -515,7 +543,9 @@ class Message {
      * Get the last read message ID for a generic user in a conversation
      */
     public function getPartnerReadId(int $conversationId, int $partnerId): int {
-        $stmt = $this->pdo->prepare("SELECT last_read_message_id FROM message_reads WHERE conversation_id = ? AND user_id = ?");
+        // The furthest the person has read, so that a conversation with more
+        // than one row for this person still has one answer to give.
+        $stmt = $this->pdo->prepare("SELECT MAX(last_read_message_id) FROM message_reads WHERE conversation_id = ? AND user_id = ?");
         $stmt->execute([$conversationId, $partnerId]);
         return (int)$stmt->fetchColumn();
     }

@@ -135,6 +135,13 @@ deployment:
     # there and never takes away a question a student has already sat.
     - DEPLOYPATH=$(sh deploy/target.sh) && cd "$DEPLOYPATH" && php cli/seed_novel_challenge.php || true
 
+    # The read markers, put right. The table that says how far each person has
+    # read each conversation is meant to hold one row each; on a server whose
+    # table was made before that key existed, every time a thread was opened a
+    # second row was written beside the first, and the number of what was
+    # unread never came down. The copies are taken away and the key is put in.
+    - DEPLOYPATH=$(sh deploy/target.sh) && cd "$DEPLOYPATH" && php cli/fix_message_reads.php || true
+
     # The doorways once more, as a safety net: if anything below changed them,
     # they are put back exactly as the repository has them.
     - DEPLOYPATH=$(sh deploy/target.sh) && /bin/cp -f .htaccess index.php bootstrap.php $DEPLOYPATH || true
