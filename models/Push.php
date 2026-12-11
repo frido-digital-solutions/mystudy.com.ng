@@ -431,45 +431,46 @@ class Push
             $content['data']['categoryId'] = 'message';
         }
 
-        if ($isIos || !$rich) {
-            // The title and the text travel at the top of the payload, and
-            // that is what makes the difference between a notification that
-            // arrives and one that does not.
-            //
-            // A message that carries only data is handed to the app, and
-            // the app is the only thing that can give it a Reply box, a
-            // channel, and one notification per conversation instead of
-            // four. But a message handed to an app that is not running
-            // never arrives at all: the phone cannot draw it, and the
-            // message is simply dropped.
-            //
-            // So the title and the text go at the top as well. The phone
-            // draws those itself, at once, whether or not the app is
-            // running - and the data map underneath still carries
-            // everything the app needs when it is awake: which thread it
-            // is, where it opens, and which set of buttons to put under
-            // it.
-            //
-            // iOS reads the category from the top of the payload, so a
-            // phone with buttons to show keeps the title there. Android
-            // reads the category from the data map only, and a phone that
-            // has no buttons to show loses nothing by having the system
-            // draw it.
-            $content['title'] = $senderName;
-            $content['body'] = $text;
-            $content['sound'] = 'default';
-            $content['collapseId'] = 'conversation-' . $conversationId;
-            $content['threadId'] = 'conversation-' . $conversationId;
-            $content['channelId'] = 'messages';
-            // The tag at the top of the payload is the one the phone obeys
-            // when it draws the notification itself, with the app closed.
-            // The tag inside the data map is the one the app obeys when it
-            // draws it. Both are needed, and both say the same thing: this
-            // notification belongs to this conversation, so the next
-            // message from the same person replaces it instead of leaving
-            // four of them side by side in the shade.
-            $content['tag'] = 'conversation-' . $conversationId;
-        }
+        // The title and the text travel at the top of the payload, and that is
+        // what makes the difference between a notification that arrives and
+        // one that does not.
+        //
+        // A message that carries only data is handed to the app, and the app
+        // is the only thing that can give it a Reply box, a channel, and one
+        // notification per conversation instead of four. But a message handed
+        // to an app that is not running never arrives at all: the phone
+        // cannot draw it, and the message is simply dropped.
+        //
+        // So the title and the text go at the top as well, for every device.
+        // The phone draws those itself, at once, whether or not the app is
+        // running - and the data map underneath still carries everything the
+        // app needs when it is awake: which thread it is, where it opens, and
+        // which set of buttons to put under it.
+        //
+        // The one thing that is given up by this is the Reply box in the
+        // shade of a phone whose app is closed: a notification the system
+        // draws by itself cannot carry buttons. The message itself arriving
+        // is worth more than the button under it, so the message arrives.
+        //
+        // iOS reads the category from the top of the payload, so a
+        // phone with buttons to show keeps the title there. Android
+        // reads the category from the data map only, and a phone that
+        // has no buttons to show loses nothing by having the system
+        // draw it.
+        $content['title'] = $senderName;
+        $content['body'] = $text;
+        $content['sound'] = 'default';
+        $content['collapseId'] = 'conversation-' . $conversationId;
+        $content['threadId'] = 'conversation-' . $conversationId;
+        $content['channelId'] = 'messages';
+        // The tag at the top of the payload is the one the phone obeys
+        // when it draws the notification itself, with the app closed.
+        // The tag inside the data map is the one the app obeys when it
+        // draws it. Both are needed, and both say the same thing: this
+        // notification belongs to this conversation, so the next
+        // message from the same person replaces it instead of leaving
+        // four of them side by side in the shade.
+        $content['tag'] = 'conversation-' . $conversationId;
 
         if ($picture !== '' && $isIos) {
             // A face on the notification is the difference between a message

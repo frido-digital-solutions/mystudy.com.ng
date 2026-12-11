@@ -52,12 +52,13 @@ $chapters = $novelModel->chapters((int)($novel['id'] ?? 0), (string)($novel['slu
 
 $prev = null;
 $next = null;
-foreach ($chapters as $i => $c) {
-    if ((int)$c['id'] === (int)$chapter['id']) {
-        $prev = $chapters[$i - 1] ?? null;
-        $next = $chapters[$i + 1] ?? null;
-        break;
-    }
+
+// Where the chapter sits in the book, so that the reader knows which chapter
+// comes before it and which comes after.
+$place = api_novel_chapter_place($chapters, $chapter);
+if ($place !== null) {
+    $prev = $chapters[$place - 1] ?? null;
+    $next = $chapters[$place + 1] ?? null;
 }
 
-api_out(api_novel_chapter($chapter, $novel, $next, $prev));
+api_out(api_novel_chapter($chapter, $novel, $next, $prev, $chapters));

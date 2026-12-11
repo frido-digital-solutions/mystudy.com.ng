@@ -145,9 +145,41 @@ function api_novel_pages(?string $json): array
 }
 
 /**
- * One chapter, with the text to read.
+ * Where a chapter sits in the book.
+ *
+ * A chapter of a book that is not in the database has no id of its own - they
+ * are all zero - so ids cannot say which chapter this is, and matching on
+ * them makes every chapter look like the first one. The number a chapter
+ * carries inside the book is the one thing that is always there, so that is
+ * what decides the place. The id is only used when the book really is in the
+ * database and the ids are real.
+ *
+ * @return int|null The position of the chapter, counting from zero.
  */
-function api_novel_chapter(array $chapter, ?array $novel = null, ?array $next = null, ?array $prev = null): array
+function api_novel_chapter_place(array $chapters, array $chapter): ?int
+{
+    if ((int)($chapter['id'] ?? 0) > 0) {
+        foreach ($chapters as $i => $c) {
+            if ((int)($c['id'] ?? 0) > 0 && (int)$c['id'] === (int)$chapter['id']) return (int)$i;
+        }
+    }
+    $number = (int)($chapter['chapter_number'] ?? 0);
+    if ($number > 0) {
+        foreach ($chapters as $i => $c) {
+            if ((int)($c['chapter_number'] ?? 0) === $number) return (int)$i;
+        }
+    }
+    return null;
+}
+
+/**
+ * One chapter, with the text to read.
+ *
+ * The whole list of chapters comes along as well, so that the phone can show
+ * the reader where they are in the book and let them step to any chapter
+ * without asking the server a second time.
+ */
+function api_novel_chapter(array $chapter, ?array $novel = null, ?array $next = null, ?array $prev = null, ?array $chapters = null): array
 {
     $content = (string)($chapter['content'] ?? '');
     return [
@@ -167,6 +199,15 @@ function api_novel_chapter(array $chapter, ?array $novel = null, ?array $next = 
         'content'        => $content,
         'paragraphs'     => msb_novel_paragraphs($content),
         'pages'          => api_novel_pages($chapter['pages'] ?? null),
+        'chapters'       => array_values(array_map(static function (array $c): array {
+            return [
+                'id'             => (int)($c['id'] ?? 0),
+                'chapter_number' => (int)($c['chapter_number'] ?? 0),
+                'title'          => (string)($c['title'] ?? ''),
+                'page_start'     => (int)($c['page_start'] ?? 0),
+                'page_end'       => (int)($c['page_end'] ?? 0),
+            ];
+        }, $chapters ?? [])),
         'next'           => $next ? [
             'id'             => (int)$next['id'],
             'chapter_number' => (int)($next['chapter_number'] ?? 0),
