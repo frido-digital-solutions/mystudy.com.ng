@@ -196,9 +196,23 @@ function msb_seed_challenge(PDO $pdo, array $file, bool $dry): array
     );
 
     if ($dry) {
-        echo ($quizId ? 'update' : 'add   ') . '  ' . $set['title'] . ' (' . $slug . ")\n";
+        echo ($quizId ? 'keep   ' : 'add   ') . '  ' . $set['title'] . ' (' . $slug . ")\n";
     } elseif ($quizId > 0) {
-        $update->execute(array_merge($row, [$quizId]));
+        // The challenge is live, so the admin owns it.
+        //
+        // The start date, the end date, the prize, the number of seats and the
+        // way a student enters are the admin's to change, from the admin
+        // panel, at any time. A deploy must never take those changes back -
+        // that is what this does now: the file creates the challenge, and
+        // after that it keeps its hands off the settings.
+        //
+        // The one thing that stays ours is the link to the novel, because
+        // that is what tells the app where the "Read the novel" button goes.
+        $novelSlug = trim((string)($set['novel_slug'] ?? ''));
+        if ($novelSlug !== '' && isset($present['novel_slug'])) {
+            $pdo->prepare('UPDATE quizzes SET novel_slug = ? WHERE id = ?')
+                ->execute([$novelSlug, $quizId]);
+        }
     } else {
         $insert->execute($row);
         $quizId = (int)$pdo->lastInsertId();

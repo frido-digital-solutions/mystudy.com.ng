@@ -131,8 +131,15 @@ deployment:
     # The Wounds to Wings challenge is written in a file, like the novel
     # catalogue, and this script puts it into the database: the challenge row,
     # its thirty questions and their answers. It matches the challenge on its
-    # slug and a question on its wording, so a deploy updates what is already
-    # there and never takes away a question a student has already sat.
+    # slug and a question on its wording.
+    #
+    # Once the challenge is live, the admin owns it: the start date, the end
+    # date, the prize, the number of seats and the way a student enters are
+    # changed from the admin panel, and a deploy must not take those changes
+    # back. So this script creates the challenge the first time and after that
+    # leaves the settings alone - it only keeps the link to the novel in step,
+    # because that is what tells the app where the "Read the novel" button
+    # goes. It never takes away a question a student has already sat.
     - DEPLOYPATH=$(sh deploy/target.sh) && cd "$DEPLOYPATH" && php cli/seed_novel_challenge.php || true
 
     # The read markers, put right. The table that says how far each person has
