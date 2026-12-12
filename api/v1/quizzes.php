@@ -49,9 +49,32 @@ if ($examType) {
     $args[':et'] = $examType;
 }
 
-$sql = "SELECT id, title, subject, level, type, mode, duration_seconds, total_phases, current_phase,
-               is_paid, entry_fee, entry_by_ad, required_level, exam_types, description
-        FROM quizzes $where ORDER BY created_at DESC LIMIT :l OFFSET :o";
+// The columns the server's table really has.
+//
+// The list of columns is built from the table itself, so a server whose
+// table is a column short still gets its quizzes instead of an error page
+// with nothing on it. This happened: the quizzes table on the live server
+// was missing a column, the query asked for it by name, and the whole
+// screen came back as a server error.
+$quizColumns = [];
+try {
+    foreach ($pdo->query('SHOW COLUMNS FROM `quizzes`')->fetchAll(PDO::FETCH_ASSOC) as $column) {
+        $quizColumns[strtolower((string)$column['Field'])] = true;
+    }
+} catch (Throwable $e) {
+    $quizColumns = [];
+}
+$wanted = ['id', 'title', 'subject', 'level', 'type', 'mode', 'duration_seconds', 'total_phases',
+           'current_phase', 'is_paid', 'entry_fee', 'entry_by_ad', 'required_level', 'exam_types', 'description'];
+$select = $quizColumns
+    ? array_values(array_filter($wanted, fn($c) => isset($quizColumns[$c])))
+    : $wanted;
+if (!in_array('id', $select, true)) {
+    $select[] = 'id';
+}
+
+$sql = 'SELECT ' . implode(', ', array_map(fn($c) => "`$c`", $select))
+     . " FROM quizzes $where ORDER BY created_at DESC LIMIT :l OFFSET :o";
 $stmt = $pdo->prepare($sql);
 foreach ($args as $k => $v) {
     $stmt->bindValue($k, $v);

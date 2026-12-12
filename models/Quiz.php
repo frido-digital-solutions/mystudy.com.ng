@@ -30,27 +30,42 @@ class Quiz
             prize_text VARCHAR(255) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        // Alter table for backward compatibility
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS type ENUM('secondary','university','both') NULL"); } catch (Throwable $e) {}
+        // Alter table for backward compatibility.
+        //
+        // "ADD COLUMN IF NOT EXISTS" is MariaDB's way of saying it. MySQL has
+        // no such phrase, so every one of those statements was a syntax error
+        // that was caught and thrown away - and a column that was never added
+        // is a column the site later writes to and the server refuses. Which
+        // is exactly what happened: the quizzes table on the live server was
+        // a column short, so saving a quiz failed and the app's list of
+        // quizzes came back as an error.
+        //
+        // So the column is looked for first, and added only when it is not
+        // there. That works on MySQL, on MariaDB and on anything else.
+        $this->addColumnIfMissing('quizzes', 'type', "ENUM('secondary','university','both') NULL");
+        $this->addColumnIfMissing('quizzes', 'is_prize', 'TINYINT(1) NOT NULL DEFAULT 0');
+        $this->addColumnIfMissing('quizzes', 'duration_seconds', 'INT NOT NULL DEFAULT 900');
+        $this->addColumnIfMissing('quizzes', 'slug', 'VARCHAR(160) NULL');
+        $this->addColumnIfMissing('quizzes', 'novel_slug', 'VARCHAR(160) NULL');
+        $this->addColumnIfMissing('quizzes', 'mode', "ENUM('normal','challenge') NOT NULL DEFAULT 'normal'");
+        $this->addColumnIfMissing('quizzes', 'event_start', 'DATETIME NULL');
+        $this->addColumnIfMissing('quizzes', 'event_end', 'DATETIME NULL');
+        $this->addColumnIfMissing('quizzes', 'prize_type', "ENUM('money','airtime','data','text') NULL");
+        $this->addColumnIfMissing('quizzes', 'prize_amount', 'DECIMAL(12,2) NULL');
+        $this->addColumnIfMissing('quizzes', 'prize_text', 'VARCHAR(255) NULL');
+        $this->addColumnIfMissing('quizzes', 'total_phases', 'INT NOT NULL DEFAULT 1');
+        $this->addColumnIfMissing('quizzes', 'current_phase', 'INT NOT NULL DEFAULT 1');
+        $this->addColumnIfMissing('quizzes', 'is_paid', 'TINYINT(1) NOT NULL DEFAULT 0');
+        $this->addColumnIfMissing('quizzes', 'entry_fee', 'DECIMAL(12,2) NULL');
+        $this->addColumnIfMissing('quizzes', 'entry_by_ad', 'TINYINT(1) NOT NULL DEFAULT 0');
+        $this->addColumnIfMissing('quizzes', 'access_code', 'VARCHAR(50) NULL');
+        $this->addColumnIfMissing('quizzes', 'max_participants', 'INT NULL');
+        $this->addColumnIfMissing('quizzes', 'required_level', 'INT NOT NULL DEFAULT 0');
+        $this->addColumnIfMissing('quizzes', 'exam_types', 'VARCHAR(100) NULL');
+        $this->addColumnIfMissing('quizzes', 'rewards_notified', 'TINYINT(1) NOT NULL DEFAULT 0');
+        // The prize may be airtime, data or plain words, not only money.
+        try { $this->conn->exec("ALTER TABLE quizzes MODIFY COLUMN prize_type ENUM('money','airtime','data','text') NULL"); } catch (Throwable $e) {}
         try { $this->conn->exec("ALTER TABLE quizzes MODIFY COLUMN type ENUM('secondary','university','both') NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS is_prize TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS duration_seconds INT NOT NULL DEFAULT 900"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS slug VARCHAR(160) UNIQUE NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS mode ENUM('normal','challenge') NOT NULL DEFAULT 'normal'"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS event_start DATETIME NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS event_end DATETIME NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS prize_type ENUM('money','text') NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS prize_amount DECIMAL(12,2) NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS prize_text VARCHAR(255) NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS total_phases INT NOT NULL DEFAULT 1"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS current_phase INT NOT NULL DEFAULT 1"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS is_paid TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS entry_fee DECIMAL(12,2) NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS entry_by_ad TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS access_code VARCHAR(50) NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS max_participants INT NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS required_level INT NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quizzes ADD COLUMN IF NOT EXISTS exam_types VARCHAR(100) NULL"); } catch (Throwable $e) {}
 
         $this->conn->exec("CREATE TABLE IF NOT EXISTS quiz_questions (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -59,10 +74,10 @@ class Quiz
             explanation TEXT NULL,
             FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        try { $this->conn->exec("ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS explanation TEXT NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS question_type VARCHAR(20) NOT NULL DEFAULT 'objective'"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS correct_answer VARCHAR(255) DEFAULT NULL"); } catch (Throwable $e) {}
-        try { $this->conn->exec("ALTER TABLE quiz_questions ADD COLUMN IF NOT EXISTS image_path VARCHAR(255) DEFAULT NULL"); } catch (Throwable $e) {}
+        $this->addColumnIfMissing('quiz_questions', 'explanation', 'TEXT NULL');
+        $this->addColumnIfMissing('quiz_questions', 'question_type', "VARCHAR(20) NOT NULL DEFAULT 'objective'");
+        $this->addColumnIfMissing('quiz_questions', 'correct_answer', 'VARCHAR(255) DEFAULT NULL');
+        $this->addColumnIfMissing('quiz_questions', 'image_path', 'VARCHAR(255) DEFAULT NULL');
 
         $this->conn->exec("CREATE TABLE IF NOT EXISTS quiz_options (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -71,7 +86,36 @@ class Quiz
             is_correct TINYINT(1) NOT NULL DEFAULT 0,
             FOREIGN KEY (question_id) REFERENCES quiz_questions(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        try { $this->conn->exec("ALTER TABLE quiz_options ADD COLUMN IF NOT EXISTS image_path VARCHAR(255) DEFAULT NULL"); } catch (Throwable $e) {}
+        $this->addColumnIfMissing('quiz_options', 'image_path', 'VARCHAR(255) DEFAULT NULL');
+    }
+
+    /**
+     * Adds a column when the table does not have it yet.
+     *
+     * The table is read first: MySQL has no "IF NOT EXISTS" for a column, so
+     * the only way to be sure is to look. A server that will not let the
+     * account change the table is left alone - the column is simply missing,
+     * which the code is written to survive.
+     *
+     * @param string $table The table to look at.
+     * @param string $column The column that should be there.
+     * @param string $definition What the column is, if it has to be added.
+     */
+    private function addColumnIfMissing(string $table, string $column, string $definition): void
+    {
+        try {
+            $present = [];
+            foreach ($this->conn->query('SHOW COLUMNS FROM `' . $table . '`')->fetchAll(PDO::FETCH_ASSOC) as $c) {
+                $present[strtolower((string)$c['Field'])] = true;
+            }
+            if (isset($present[strtolower($column)])) {
+                return;
+            }
+            $this->conn->exec('ALTER TABLE `' . $table . '` ADD COLUMN `' . $column . '` ' . $definition);
+        } catch (Throwable $e) {
+            // A server that refuses the change is not a broken site: the code
+            // is written to work with the column missing.
+        }
     }
 
     private function seed(): void
@@ -727,67 +771,117 @@ class QuizAdmin extends Quiz
     // Create a new quiz and return its ID
     public function createQuiz(array $data): int
     {
-        $sql = 'INSERT INTO quizzes (title, subject, level, description, type, is_prize, duration_seconds, slug, mode, event_start, event_end, prize_type, prize_amount, prize_text, total_phases, current_phase, is_paid, entry_fee, entry_by_ad, access_code, max_participants, required_level, exam_types) VALUES (:title,:subject,:level,:description,:type,:is_prize,:duration_seconds,:slug,:mode,:event_start,:event_end,:prize_type,:prize_amount,:prize_text,:total_phases,:current_phase,:is_paid,:entry_fee,:entry_by_ad,:access_code,:max_participants,:req,:exam_types)';
+        $values = [
+            'title' => trim($data['title'] ?? ''),
+            'subject' => $data['subject'] ?? null,
+            'level' => $data['level'] ?? null,
+            'description' => $data['description'] ?? null,
+            'type' => $data['type'] ?? null,
+            'is_prize' => !empty($data['is_prize']) ? 1 : 0,
+            'duration_seconds' => (int)($data['duration_seconds'] ?? 900),
+            'slug' => $data['slug'] ?? null,
+            'mode' => in_array(($data['mode'] ?? 'normal'), ['normal','challenge'], true) ? $data['mode'] : 'normal',
+            'event_start' => $data['event_start'] ?? null,
+            'event_end' => $data['event_end'] ?? null,
+            'prize_type' => in_array(($data['prize_type'] ?? null), ['money','airtime','data','text'], true) ? $data['prize_type'] : null,
+            'prize_amount' => isset($data['prize_amount']) && $data['prize_amount'] !== '' ? $data['prize_amount'] : null,
+            'prize_text' => $data['prize_text'] ?? null,
+            'total_phases' => 1,
+            'current_phase' => 1,
+            'is_paid' => !empty($data['is_paid']) ? 1 : 0,
+            'entry_fee' => isset($data['entry_fee']) && $data['entry_fee'] !== '' ? $data['entry_fee'] : null,
+            'entry_by_ad' => !empty($data['entry_by_ad']) ? 1 : 0,
+            'access_code' => $data['access_code'] ?? null,
+            'max_participants' => !empty($data['max_participants']) ? (int)$data['max_participants'] : null,
+            'required_level' => (int)($data['required_level'] ?? 0),
+            'exam_types' => $data['exam_types'] ?? null,
+        ];
+
+        // Only the columns the server's table really has are written. A table
+        // that is a column short used to refuse the whole save, and the admin
+        // was told "could not save quiz" for a reason neither of them could
+        // see. The missing column is added by ensureTables(); this is the belt
+        // to that braces, so a server that will not let the table be changed
+        // still saves the quiz it was given.
+        [$columns, $row] = $this->writeableColumns($values);
+        if (!$columns) {
+            throw new RuntimeException('The quizzes table has no columns to write.');
+        }
+
+        $sql = 'INSERT INTO quizzes (`' . implode('`,`', $columns) . '`) VALUES ('
+             . implode(',', array_fill(0, count($columns), '?')) . ')';
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([
-            ':title' => trim($data['title'] ?? ''),
-            ':subject' => $data['subject'] ?? null,
-            ':level' => $data['level'] ?? null,
-            ':description' => $data['description'] ?? null,
-            ':type' => $data['type'] ?? null,
-            ':is_prize' => !empty($data['is_prize']) ? 1 : 0,
-            ':duration_seconds' => (int)($data['duration_seconds'] ?? 900),
-            ':slug' => $data['slug'] ?? null,
-            ':mode' => in_array(($data['mode'] ?? 'normal'), ['normal','challenge'], true) ? $data['mode'] : 'normal',
-            ':event_start' => $data['event_start'] ?? null,
-            ':event_end' => $data['event_end'] ?? null,
-            ':prize_type' => in_array(($data['prize_type'] ?? null), ['money','airtime','data','text'], true) ? $data['prize_type'] : null,
-            ':prize_amount' => isset($data['prize_amount']) && $data['prize_amount'] !== '' ? $data['prize_amount'] : null,
-            ':prize_text' => $data['prize_text'] ?? null,
-            ':total_phases' => 1,
-            ':current_phase' => 1,
-            ':is_paid' => !empty($data['is_paid']) ? 1 : 0,
-            ':entry_fee' => isset($data['entry_fee']) && $data['entry_fee'] !== '' ? $data['entry_fee'] : null,
-            ':entry_by_ad' => !empty($data['entry_by_ad']) ? 1 : 0,
-            ':access_code' => $data['access_code'] ?? null,
-            ':max_participants' => !empty($data['max_participants']) ? (int)$data['max_participants'] : null,
-            ':req' => (int)($data['required_level'] ?? 0),
-            ':exam_types' => $data['exam_types'] ?? null,
-        ]);
+        $stmt->execute($row);
         return (int)$this->conn->lastInsertId();
     }
 
     // Update quiz by ID
     public function updateQuiz(int $id, array $data): bool
     {
-        $sql = 'UPDATE quizzes SET title=:title, subject=:subject, level=:level, description=:description, type=:type, is_prize=:is_prize, duration_seconds=:duration_seconds, slug=:slug, mode=:mode, event_start=:event_start, event_end=:event_end, prize_type=:prize_type, prize_amount=:prize_amount, prize_text=:prize_text, total_phases=:total_phases, current_phase=:current_phase, is_paid=:is_paid, entry_fee=:entry_fee, entry_by_ad=:entry_by_ad, access_code=:access_code, max_participants=:max_participants, required_level=:req, exam_types=:exam_types WHERE id=:id';
+        $values = [
+            'title' => trim($data['title'] ?? ''),
+            'subject' => $data['subject'] ?? null,
+            'level' => $data['level'] ?? null,
+            'description' => $data['description'] ?? null,
+            'type' => $data['type'] ?? null,
+            'is_prize' => !empty($data['is_prize']) ? 1 : 0,
+            'duration_seconds' => (int)($data['duration_seconds'] ?? 900),
+            'slug' => $data['slug'] ?? null,
+            'mode' => in_array(($data['mode'] ?? 'normal'), ['normal','challenge'], true) ? $data['mode'] : 'normal',
+            'event_start' => $data['event_start'] ?? null,
+            'event_end' => $data['event_end'] ?? null,
+            'prize_type' => in_array(($data['prize_type'] ?? null), ['money','airtime','data','text'], true) ? $data['prize_type'] : null,
+            'prize_amount' => isset($data['prize_amount']) && $data['prize_amount'] !== '' ? $data['prize_amount'] : null,
+            'prize_text' => $data['prize_text'] ?? null,
+            'total_phases' => 1,
+            'current_phase' => 1,
+            'is_paid' => !empty($data['is_paid']) ? 1 : 0,
+            'entry_fee' => isset($data['entry_fee']) && $data['entry_fee'] !== '' ? $data['entry_fee'] : null,
+            'entry_by_ad' => !empty($data['entry_by_ad']) ? 1 : 0,
+            'access_code' => $data['access_code'] ?? null,
+            'max_participants' => !empty($data['max_participants']) ? (int)$data['max_participants'] : null,
+            'required_level' => (int)($data['required_level'] ?? 0),
+            'exam_types' => $data['exam_types'] ?? null,
+        ];
+
+        [$columns, $row] = $this->writeableColumns($values);
+        if (!$columns) {
+            return false;
+        }
+
+        $sets = implode(', ', array_map(fn($c) => "`$c` = ?", $columns));
+        $sql = 'UPDATE quizzes SET ' . $sets . ' WHERE id = ?';
         $stmt = $this->conn->prepare($sql);
-        return $stmt->execute([
-            ':id' => $id,
-            ':title' => trim($data['title'] ?? ''),
-            ':subject' => $data['subject'] ?? null,
-            ':level' => $data['level'] ?? null,
-            ':description' => $data['description'] ?? null,
-            ':type' => $data['type'] ?? null,
-            ':is_prize' => !empty($data['is_prize']) ? 1 : 0,
-            ':duration_seconds' => (int)($data['duration_seconds'] ?? 900),
-            ':slug' => $data['slug'] ?? null,
-            ':mode' => in_array(($data['mode'] ?? 'normal'), ['normal','challenge'], true) ? $data['mode'] : 'normal',
-            ':event_start' => $data['event_start'] ?? null,
-            ':event_end' => $data['event_end'] ?? null,
-            ':prize_type' => in_array(($data['prize_type'] ?? null), ['money','airtime','data','text'], true) ? $data['prize_type'] : null,
-            ':prize_amount' => isset($data['prize_amount']) && $data['prize_amount'] !== '' ? $data['prize_amount'] : null,
-            ':prize_text' => $data['prize_text'] ?? null,
-            ':total_phases' => 1,
-            ':current_phase' => 1,
-            ':is_paid' => !empty($data['is_paid']) ? 1 : 0,
-            ':entry_fee' => isset($data['entry_fee']) && $data['entry_fee'] !== '' ? $data['entry_fee'] : null,
-            ':entry_by_ad' => !empty($data['entry_by_ad']) ? 1 : 0,
-            ':access_code' => $data['access_code'] ?? null,
-            ':max_participants' => !empty($data['max_participants']) ? (int)$data['max_participants'] : null,
-            ':req' => (int)($data['required_level'] ?? 0),
-            ':exam_types' => $data['exam_types'] ?? null,
-        ]);
+        return $stmt->execute(array_merge($row, [$id]));
+    }
+
+    /**
+     * The columns of the quizzes table that can be written, and the values for
+     * them.
+     *
+     * @param array $values The values, keyed by column name.
+     * @return array{0: array, 1: array} The columns and the values, in order.
+     */
+    private function writeableColumns(array $values): array
+    {
+        $present = [];
+        try {
+            foreach ($this->conn->query('SHOW COLUMNS FROM `quizzes`')->fetchAll(PDO::FETCH_ASSOC) as $c) {
+                $present[strtolower((string)$c['Field'])] = true;
+            }
+        } catch (Throwable $e) {
+            $present = [];
+        }
+        // When the table cannot be read, every column is written: the server
+        // will answer with the real reason then, instead of a half-written row.
+        $columns = $present
+            ? array_values(array_filter(array_keys($values), fn($c) => isset($present[$c])))
+            : array_keys($values);
+        $row = [];
+        foreach ($columns as $c) {
+            $row[] = $values[$c];
+        }
+        return [$columns, $row];
     }
 
     public function deleteQuiz(int $id): bool

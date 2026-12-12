@@ -31,7 +31,7 @@
  *   node tools/make-schema-php.js schema.sql includes/schema-tables.php
  */
 
-define('MSB_SCHEMA_VERSION', '05b8cdd170c1');
+define('MSB_SCHEMA_VERSION', '05b8cdd170c2');
 
 /**
  * @return array<int, string> the CREATE TABLE statements, in order

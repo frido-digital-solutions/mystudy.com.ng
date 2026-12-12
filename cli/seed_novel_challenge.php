@@ -55,6 +55,27 @@ function msb_quiz_has_column(PDO $pdo, string $table, string $column): bool
 }
 
 /**
+ * Every column a table really has, in lower case.
+ *
+ * The server's table is older than the code that writes to it more often than
+ * anybody expects, and a table that is a column short makes the whole write
+ * fail with an error about a column nobody can see. So the columns are read
+ * first and the write is built from the ones that are actually there.
+ */
+function msb_table_columns(PDO $pdo, string $table): array
+{
+    $out = [];
+    try {
+        foreach ($pdo->query('SHOW COLUMNS FROM `' . $table . '`')->fetchAll(PDO::FETCH_ASSOC) as $column) {
+            $out[strtolower((string)$column['Field'])] = true;
+        }
+    } catch (Throwable $e) {
+        return [];
+    }
+    return $out;
+}
+
+/**
  * The slug of the novel a challenge is about, written on the challenge row.
  */
 function msb_ensure_novel_slug_column(PDO $pdo): bool
@@ -69,6 +90,46 @@ function msb_ensure_novel_slug_column(PDO $pdo): bool
         error_log('seed challenge: could not add novel_slug: ' . $e->getMessage());
         return false;
     }
+}
+
+/**
+ * Makes sure the tables the challenge is written into exist and are not a
+ * column short.
+ *
+ * The whole schema is asked for, because the same routine the site itself
+ * uses keeps every table in step with the code. Anything it cannot add is
+ * reported rather than hidden: a challenge that is written without its
+ * novel slug is still a challenge a student can sit, and saying so is better
+ * than a script that dies and leaves nothing behind.
+ */
+function msb_prepare_quiz_schema(PDO $pdo): array
+{
+    $report = ['schema' => null, 'missing' => []];
+
+    try {
+        require_once __DIR__ . '/../includes/schema-tables.php';
+        $report['schema'] = msb_ensure_schema_tables($pdo);
+    } catch (Throwable $e) {
+        $report['schema'] = ['ok' => false, 'error' => $e->getMessage()];
+    }
+
+    $report['column_added'] = msb_ensure_novel_slug_column($pdo);
+
+    $wanted = [
+        'title', 'subject', 'level', 'description', 'type', 'is_prize',
+        'duration_seconds', 'mode', 'event_start', 'event_end', 'prize_type',
+        'prize_amount', 'prize_text', 'total_phases', 'current_phase',
+        'is_paid', 'entry_fee', 'entry_by_ad', 'max_participants',
+        'required_level', 'novel_slug', 'slug',
+    ];
+    $present = msb_table_columns($pdo, 'quizzes');
+    foreach ($wanted as $column) {
+        if (!isset($present[$column])) {
+            $report['missing'][] = 'quizzes.' . $column;
+        }
+    }
+
+    return $report;
 }
 
 /**
@@ -89,68 +150,94 @@ function msb_seed_challenge(PDO $pdo, array $file, bool $dry): array
     $find->execute([$slug]);
     $quizId = (int)$find->fetchColumn();
 
-    $fields = [
-        (string)($set['title'] ?? ''),
-        (string)($set['subject'] ?? ''),
-        (string)($set['level'] ?? ''),
-        (string)($set['description'] ?? ''),
-        (string)($set['type'] ?? 'both'),
-        (int)($set['is_prize'] ?? 0),
-        (int)($set['duration_seconds'] ?? 900),
-        'challenge',
-        (string)($set['event_start'] ?? ''),
-        (string)($set['event_end'] ?? ''),
-        (string)($set['prize_type'] ?? ''),
-        (float)($set['prize_amount'] ?? 0),
-        (string)($set['prize_text'] ?? ''),
-        (int)($set['total_phases'] ?? 1),
-        (int)($set['current_phase'] ?? 1),
-        (int)($set['is_paid'] ?? 0),
-        (float)($set['entry_fee'] ?? 0),
-        (int)($set['entry_by_ad'] ?? 0),
-        (int)($set['max_participants'] ?? 0),
-        (int)($set['required_level'] ?? 0),
-        (string)($set['novel_slug'] ?? ''),
+    $values = [
+        'title'            => (string)($set['title'] ?? ''),
+        'subject'          => (string)($set['subject'] ?? ''),
+        'level'            => (string)($set['level'] ?? ''),
+        'description'      => (string)($set['description'] ?? ''),
+        'type'             => (string)($set['type'] ?? 'both'),
+        'is_prize'         => (int)($set['is_prize'] ?? 0),
+        'duration_seconds' => (int)($set['duration_seconds'] ?? 900),
+        'mode'             => 'challenge',
+        'event_start'      => (string)($set['event_start'] ?? ''),
+        'event_end'        => (string)($set['event_end'] ?? ''),
+        'prize_type'       => (string)($set['prize_type'] ?? ''),
+        'prize_amount'     => (float)($set['prize_amount'] ?? 0),
+        'prize_text'       => (string)($set['prize_text'] ?? ''),
+        'total_phases'     => (int)($set['total_phases'] ?? 1),
+        'current_phase'    => (int)($set['current_phase'] ?? 1),
+        'is_paid'          => (int)($set['is_paid'] ?? 0),
+        'entry_fee'        => (float)($set['entry_fee'] ?? 0),
+        'entry_by_ad'      => (int)($set['entry_by_ad'] ?? 0),
+        'max_participants' => (int)($set['max_participants'] ?? 0),
+        'required_level'   => (int)($set['required_level'] ?? 0),
+        'novel_slug'       => (string)($set['novel_slug'] ?? ''),
+        'slug'             => $slug,
     ];
 
+    // The columns the server's table really has. A table that is a column
+    // short would otherwise refuse the whole write, and the student would get
+    // no challenge at all because of one field the database never heard of.
+    $present = msb_table_columns($pdo, 'quizzes');
+    foreach (['slug', 'title', 'mode', 'event_end'] as $needed) {
+        if (!isset($present[$needed])) {
+            throw new RuntimeException('The quizzes table has no ' . $needed . ' column, so no challenge can be written.');
+        }
+    }
+    $columns = array_values(array_filter(array_keys($values), fn($c) => isset($present[$c])));
+    $row = array_map(fn($c) => $values[$c], $columns);
+
     $insert = $pdo->prepare(
-        'INSERT INTO quizzes
-           (title, subject, level, description, type, is_prize, duration_seconds, mode,
-            event_start, event_end, prize_type, prize_amount, prize_text,
-            total_phases, current_phase, is_paid, entry_fee, entry_by_ad,
-            max_participants, required_level, novel_slug, slug)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+        'INSERT INTO quizzes (`' . implode('`,`', $columns) . '`) VALUES ('
+        . implode(',', array_fill(0, count($columns), '?')) . ')'
     );
     $update = $pdo->prepare(
-        'UPDATE quizzes SET
-            title = ?, subject = ?, level = ?, description = ?, type = ?, is_prize = ?,
-            duration_seconds = ?, mode = ?, event_start = ?, event_end = ?, prize_type = ?,
-            prize_amount = ?, prize_text = ?, total_phases = ?, current_phase = ?,
-            is_paid = ?, entry_fee = ?, entry_by_ad = ?, max_participants = ?,
-            required_level = ?, novel_slug = ?
-         WHERE id = ?'
+        'UPDATE quizzes SET ' . implode(', ', array_map(fn($c) => "`$c` = ?", $columns)) . ' WHERE id = ?'
     );
 
     if ($dry) {
         echo ($quizId ? 'update' : 'add   ') . '  ' . $set['title'] . ' (' . $slug . ")\n";
     } elseif ($quizId > 0) {
-        $update->execute(array_merge($fields, [$quizId]));
+        $update->execute(array_merge($row, [$quizId]));
     } else {
-        $insert->execute(array_merge($fields, [$slug]));
+        $insert->execute($row);
         $quizId = (int)$pdo->lastInsertId();
     }
 
     // ── the questions ────────────────────────────────────────────────────────
+    // The same care as the challenge row itself: only the columns the
+    // server's tables really have are written, so a table that is a column
+    // short cannot swallow the whole paper.
+    $qPresent = msb_table_columns($pdo, 'quiz_questions');
+    $oPresent = msb_table_columns($pdo, 'quiz_options');
+    $qColumns = array_values(array_filter(
+        ['quiz_id', 'question', 'explanation', 'question_type', 'correct_answer', 'image_path'],
+        fn($c) => isset($qPresent[$c])
+    ));
+    $oColumns = array_values(array_filter(
+        ['question_id', 'option_text', 'is_correct'],
+        fn($c) => isset($oPresent[$c])
+    ));
+    $updColumns = array_values(array_filter(
+        ['explanation', 'question_type', 'correct_answer'],
+        fn($c) => isset($qPresent[$c])
+    ));
+
     $findQ = $pdo->prepare('SELECT id FROM quiz_questions WHERE quiz_id = ? AND question = ?');
     $insQ = $pdo->prepare(
-        'INSERT INTO quiz_questions (quiz_id, question, explanation, question_type, correct_answer, image_path)
-         VALUES (?,?,?,?,?,?)'
+        'INSERT INTO quiz_questions (`' . implode('`,`', $qColumns) . '`) VALUES ('
+        . implode(',', array_fill(0, count($qColumns), '?')) . ')'
     );
-    $updQ = $pdo->prepare(
-        'UPDATE quiz_questions SET explanation = ?, question_type = ?, correct_answer = ? WHERE id = ?'
-    );
+    $updQ = $updColumns
+        ? $pdo->prepare(
+            'UPDATE quiz_questions SET ' . implode(', ', array_map(fn($c) => "`$c` = ?", $updColumns)) . ' WHERE id = ?'
+        )
+        : null;
     $delO = $pdo->prepare('DELETE FROM quiz_options WHERE question_id = ?');
-    $insO = $pdo->prepare('INSERT INTO quiz_options (question_id, option_text, is_correct) VALUES (?,?,?)');
+    $insO = $pdo->prepare(
+        'INSERT INTO quiz_options (`' . implode('`,`', $oColumns) . '`) VALUES ('
+        . implode(',', array_fill(0, count($oColumns), '?')) . ')'
+    );
 
     $kept = [];
     $added = 0;
@@ -178,10 +265,29 @@ function msb_seed_challenge(PDO $pdo, array $file, bool $dry): array
         }
 
         if ($questionId > 0) {
-            $updQ->execute([$explanation, 'objective', null, $questionId]);
+            if ($updQ) {
+                $updValues = ['explanation' => $explanation, 'question_type' => 'objective', 'correct_answer' => null];
+                $updRow = [];
+                foreach ($updColumns as $c) {
+                    $updRow[] = $updValues[$c];
+                }
+                $updQ->execute(array_merge($updRow, [$questionId]));
+            }
             $updated++;
         } else {
-            $insQ->execute([$quizId, $text, $explanation, 'objective', null, null]);
+            $qValues = [
+                'quiz_id' => $quizId,
+                'question' => $text,
+                'explanation' => $explanation,
+                'question_type' => 'objective',
+                'correct_answer' => null,
+                'image_path' => null,
+            ];
+            $qRow = [];
+            foreach ($qColumns as $c) {
+                $qRow[] = $qValues[$c];
+            }
+            $insQ->execute($qRow);
             $questionId = (int)$pdo->lastInsertId();
             $added++;
         }
@@ -191,7 +297,16 @@ function msb_seed_challenge(PDO $pdo, array $file, bool $dry): array
         // corrected and not left sitting beside the old one.
         $delO->execute([$questionId]);
         foreach ($options as $index => $option) {
-            $insO->execute([$questionId, (string)$option, $index === $correct ? 1 : 0]);
+            $oValues = [
+                'question_id' => $questionId,
+                'option_text' => (string)$option,
+                'is_correct' => $index === $correct ? 1 : 0,
+            ];
+            $oRow = [];
+            foreach ($oColumns as $c) {
+                $oRow[] = $oValues[$c];
+            }
+            $insO->execute($oRow);
         }
     }
 
@@ -229,9 +344,16 @@ function msb_seed_challenge(PDO $pdo, array $file, bool $dry): array
 }
 
 // ──────────────────────────────────────────────────────────── the run ─────────
-$columnAdded = msb_ensure_novel_slug_column($pdo);
-if ($columnAdded) {
+// The tables are made ready before anything is written: a server whose table
+// is a column short would otherwise refuse the whole write and the student
+// would be left with no challenge at all.
+$prep = msb_prepare_quiz_schema($pdo);
+if (!empty($prep['column_added'])) {
     echo "The quizzes table now has a novel_slug column.\n";
+}
+if (!empty($prep['missing'])) {
+    echo "The server's quizzes table is missing: " . implode(', ', $prep['missing']) . "\n";
+    echo "The challenge is written with the columns that are there.\n";
 }
 
 $files = [];
@@ -242,6 +364,7 @@ if ($phase === '2' || $phase === 'all') {
     $files[] = __DIR__ . '/../content/challenges/wounds-to-wings-phase-2.php';
 }
 
+$written = [];
 foreach ($files as $file) {
     if (!is_file($file)) {
         fwrite(STDERR, 'The challenge file is missing: ' . $file . "\n");
@@ -258,6 +381,7 @@ foreach ($files as $file) {
         fwrite(STDERR, 'The challenge was not written: ' . $e->getMessage() . "\n");
         exit(1);
     }
+    $written[] = $result;
     if (!$dry) {
         printf(
             "Challenge %d: %d question(s) added, %d updated, %d taken out; %d question(s) in the paper.\n",
@@ -273,5 +397,36 @@ foreach ($files as $file) {
 if ($dry) {
     echo "\nDry run - nothing was written.\n";
 } else {
+    // The report at the end is the part that matters: it says whether a
+    // student will actually find the challenge, which is the question the
+    // deploy log should answer instead of leaving it to guesswork.
+    echo "\nThe state of each challenge now:\n";
+    foreach ($written as $result) {
+        $id = (int)$result['quiz_id'];
+        $row = $pdo->prepare('SELECT id, title, mode, event_start, event_end, novel_slug FROM quizzes WHERE id = ?');
+        $row->execute([$id]);
+        $challenge = $row->fetch(PDO::FETCH_ASSOC);
+        if (!$challenge) {
+            printf("  challenge %d is NOT in the database.\n", $id);
+            continue;
+        }
+        $count = $pdo->prepare('SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = ?');
+        $count->execute([$id]);
+        $questions = (int)$count->fetchColumn();
+
+        $visible = ($challenge['mode'] === 'challenge')
+            && !empty($challenge['event_end'])
+            && strtotime((string)$challenge['event_end']) >= time();
+        printf(
+            "  %s (id %d) - %d question(s), novel '%s', %s to %s - %s\n",
+            $challenge['title'],
+            $id,
+            $questions,
+            (string)($challenge['novel_slug'] ?? ''),
+            (string)($challenge['event_start'] ?? 'any time'),
+            (string)($challenge['event_end'] ?? 'no end'),
+            $visible ? 'VISIBLE to students' : 'NOT VISIBLE yet'
+        );
+    }
     echo "The Wounds to Wings challenge is ready.\n";
 }
