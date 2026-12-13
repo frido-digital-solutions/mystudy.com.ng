@@ -112,6 +112,12 @@ try {
                     Quizzes
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link <?php echo $current_page === 'challenge.php' ? 'active' : ''; ?>" href="<?php echo SITE_URL; ?>/admin/challenge.php">
+                    <i class="fas fa-trophy me-2"></i>
+                    The Challenge
+                </a>
+            </li>
             <?php endif; ?>
             
             <?php if (admin_can('discussions')): ?>

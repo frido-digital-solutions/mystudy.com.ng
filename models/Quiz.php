@@ -849,6 +849,17 @@ class QuizAdmin extends Quiz
             return false;
         }
 
+        // The slug is how the challenge is found again - by the deploy and by
+        // the admin page. A save that was not asked to change it must leave
+        // it alone, or the next deploy would write a second copy of the same
+        // challenge beside the first.
+        $slugAt = array_search('slug', $columns, true);
+        if ($slugAt !== false && ($row[$slugAt] === null || trim((string)$row[$slugAt]) === '')) {
+            unset($columns[$slugAt], $row[$slugAt]);
+            $columns = array_values($columns);
+            $row = array_values($row);
+        }
+
         $sets = implode(', ', array_map(fn($c) => "`$c` = ?", $columns));
         $sql = 'UPDATE quizzes SET ' . $sets . ' WHERE id = ?';
         $stmt = $this->conn->prepare($sql);

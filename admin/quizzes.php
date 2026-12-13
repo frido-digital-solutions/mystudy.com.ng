@@ -26,7 +26,10 @@ include __DIR__ . '/includes/header.php';
     <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
       <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
         <h1 class="h4 mb-0">Quizzes</h1>
-        <a class="btn btn-primary btn-sm" href="<?php echo SITE_URL; ?>/admin/quiz_edit.php"><i class="fas fa-plus me-1"></i> New Quiz</a>
+        <div class="d-flex gap-2">
+          <a class="btn btn-outline-success btn-sm" href="<?php echo SITE_URL; ?>/admin/challenge.php"><i class="fas fa-trophy me-1"></i> The Challenge</a>
+          <a class="btn btn-primary btn-sm" href="<?php echo SITE_URL; ?>/admin/quiz_edit.php"><i class="fas fa-plus me-1"></i> New Quiz</a>
+        </div>
       </div>
       <?php echo display_flash_message(); ?>
       <div class="card">
