@@ -409,6 +409,22 @@ $heroMatHref    = SITE_URL . '/materials.php';
     </div>
 </section>
 
+<!-- The challenge, right under the hero. A visitor who lands here should
+     know there is an event waiting for them, and the card is the same one
+     the app wears, so it looks the same wherever they meet it. -->
+<?php
+require_once __DIR__ . '/includes/challenge_card.php';
+$msbHomeChallenges = msb_challenge_rows($pdo, null, 2);
+if ($msbHomeChallenges):
+    ?>
+    <div class="container" style="margin-bottom:2rem">
+        <?php echo msb_challenge_cards($msbHomeChallenges); ?>
+        <?php echo msb_challenge_countdown_script(); ?>
+    </div>
+    <?php
+endif;
+?>
+
 <script>
 (function () {
     var card = document.getElementById('heroSlides');

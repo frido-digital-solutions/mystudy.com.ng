@@ -126,6 +126,246 @@ class EmailTemplates {
         ];
     }
 
+    /**
+     * A message to every student, in the plain shape.
+     *
+     * The admin writes the subject and the message; this puts them in an
+     * envelope that still looks like the site, and leaves the words alone.
+     */
+    public static function plainNotice(string $studentName, string $subject, string $bodyText): array {
+        $body = '
+          <h2 style="margin:0 0 12px;font-size:20px;line-height:1.25;">' . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . '</h2>
+          <p style="margin:0 0 12px;color:#334155;font-size:14.5px;line-height:1.75;">'
+            . self::paragraphs($bodyText) . '</p>';
+
+        return [
+            'subject' => $subject,
+            'html' => self::baseLayout('From MyStudy Base', 'A message for every student.', $body, 'Open MyStudy Base', (defined('SITE_URL') ? SITE_URL : '')),
+            'text' => "Hi {$studentName},\n\n" . trim($bodyText) . "\n\n— " . (defined('SITE_NAME') ? SITE_NAME : 'MyStudy Base') . " Team",
+        ];
+    }
+
+    /**
+     * The notice about a challenge, in its own design.
+     *
+     * A challenge is an event, and an event is worth a letter of its own
+     * rather than a paragraph in somebody else's template. So this one has
+     * the brand green as its banner, the prize pool as the headline, and the
+     * clock - the days, the hours, the minutes and the seconds left before
+     * it opens - counted out in four boxes, the way the app counts it out on
+     * the card.
+     *
+     * The words are still the admin's: the subject and the message are
+     * theirs to write, and this only decides how they are set.
+     *
+     * @param array $facts prize, opens, closes, days, hours, mins, secs,
+     *                     seats, entries, entry, cta_url, novel_url, novel_title
+     */
+    public static function challengeNotice(string $studentName, string $subject, string $bodyText, array $facts = []): array {
+        $site = defined('SITE_NAME') ? SITE_NAME : 'MyStudy Base';
+        $siteUrl = defined('SITE_URL') ? SITE_URL : '';
+        $title = (string)($facts['title'] ?? 'Challenge');
+        $prize = (string)($facts['prize'] ?? '');
+        $opens = (string)($facts['opens'] ?? '');
+        $closes = (string)($facts['closes'] ?? '');
+        $seats = (string)($facts['seats'] ?? '');
+        $entries = (string)($facts['entries'] ?? '');
+        $entry = (string)($facts['entry'] ?? '');
+        $ctaUrl = (string)($facts['cta_url'] ?? '');
+        $novelUrl = (string)($facts['novel_url'] ?? '');
+        $novelTitle = (string)($facts['novel_title'] ?? '');
+
+        $logoHtml = '';
+        try {
+            global $pdo;
+            if (isset($pdo)) {
+                $logoStmt = $pdo->prepare("SELECT setting_value FROM site_settings WHERE setting_key = 'site_logo'");
+                $logoStmt->execute();
+                $logoPath = $logoStmt->fetchColumn();
+                if ($logoPath) {
+                    $prodDomain = defined('SITE_DOMAIN') ? ('https://' . SITE_DOMAIN) : $siteUrl;
+                    $logoUrl = $prodDomain . '/' . ltrim($logoPath, '/');
+                    $logoHtml = '<img src="' . htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars($site, ENT_QUOTES, 'UTF-8') . '" style="max-height:38px;max-width:170px;vertical-align:middle;margin-right:10px;" />';
+                }
+            }
+        } catch (Throwable $e) {
+            // Silent - the letter is still complete without the mark.
+        }
+
+        // The clock. The four boxes the app counts out, in the same order and
+        // with the same names.
+        $cells = '';
+        $clock = [
+            ['days', 'DAYS'], ['hours', 'HRS'], ['mins', 'MIN'], ['secs', 'SEC'],
+        ];
+        foreach ($clock as $c) {
+            $value = str_pad((string)(int)($facts[$c[0]] ?? 0), 2, '0', STR_PAD_LEFT);
+            $cells .= '
+              <td width="25%" align="center" style="padding:4px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                  <td align="center" style="background:#ffffff;border:1px solid #a7f3d0;border-radius:12px;padding:10px 4px;">
+                    <div style="font-size:22px;font-weight:800;color:#0f172a;line-height:1;">' . $value . '</div>
+                    <div style="font-size:9px;font-weight:800;letter-spacing:.08em;color:#047857;margin-top:4px;">' . $c[1] . '</div>
+                  </td>
+                </tr></table>
+              </td>';
+        }
+
+        $factsLine = [];
+        if ($opens !== '') {
+            $factsLine[] = ['Opens', $opens];
+        }
+        if ($closes !== '') {
+            $factsLine[] = ['Closes', $closes];
+        }
+        if ($seats !== '') {
+            $factsLine[] = ['Seats', $seats];
+        }
+        if ($entries !== '') {
+            $factsLine[] = ['Entered', $entries];
+        }
+        if ($entry !== '') {
+            $factsLine[] = ['Entry', $entry];
+        }
+        $factsHtml = '';
+        foreach ($factsLine as $f) {
+            $factsHtml .= '<span style="display:inline-block;margin:0 14px 8px 0;font-size:12px;color:#475569;">'
+                . '<span style="font-weight:800;color:#0f172a;">' . htmlspecialchars($f[0], ENT_QUOTES, 'UTF-8') . '</span> '
+                . htmlspecialchars($f[1], ENT_QUOTES, 'UTF-8') . '</span>';
+        }
+
+        $novelHtml = '';
+        if ($novelUrl !== '') {
+            $novelHtml = '
+              <div style="margin:18px 0 0;border:1px solid #e2e8f0;border-radius:14px;padding:13px 15px;background:#f8fafc;">
+                <div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:#047857;margin-bottom:4px;">THE BOOK</div>
+                <div style="font-size:13.5px;color:#334155;line-height:1.6;">'
+                    . ($novelTitle !== '' ? '<strong>' . htmlspecialchars($novelTitle, ENT_QUOTES, 'UTF-8') . '</strong> - ' : '')
+                    . 'the book this challenge is about. Read it before you sit the paper.</div>
+                <a href="' . htmlspecialchars($novelUrl, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;margin-top:9px;font-size:12px;font-weight:800;color:#047857;text-decoration:none;">Read the novel &rsaquo;</a>
+              </div>';
+        }
+
+        $ctaHtml = '';
+        if ($ctaUrl !== '') {
+            $ctaHtml = '
+              <div style="padding:6px 28px 0;">
+                <a href="' . htmlspecialchars($ctaUrl, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#047857;color:#ffffff;text-decoration:none;padding:13px 26px;border-radius:999px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(4,120,87,.28);">'
+                    . 'Enter the challenge</a>
+              </div>';
+        }
+
+        $body = '
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+            <tr><td align="center" style="background:linear-gradient(135deg,#047857 0%,#059669 55%,#10b981 100%);border-radius:16px;padding:26px 22px;">
+              <div style="font-size:10px;font-weight:800;letter-spacing:.16em;color:rgba(255,255,255,.86);">THE CHALLENGE</div>
+              <div style="font-size:23px;font-weight:900;color:#ffffff;line-height:1.2;margin:8px 0 4px;">'
+                . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</div>'
+                . ($prize !== ''
+                    ? '<div style="font-size:11px;font-weight:800;letter-spacing:.1em;color:#A2FF33;">PRIZE POOL ' . htmlspecialchars($prize, ENT_QUOTES, 'UTF-8') . '</div>'
+                    : '')
+                . '</td></tr>
+          </table>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+            <tr><td align="center" style="font-size:10px;font-weight:800;letter-spacing:.12em;color:#047857;padding-bottom:8px;white-space:nowrap;">'
+                . htmlspecialchars((string)($facts['clock_label'] ?? 'OPENS IN'), ENT_QUOTES, 'UTF-8') . '</td></tr>
+            <tr><td>' . $cells . '</td></tr>
+          </table>
+
+          <p style="margin:0 0 14px;color:#334155;font-size:14.5px;line-height:1.75;">'
+            . self::paragraphs($bodyText) . '</p>
+
+          <div style="margin:0 0 6px;">' . $factsHtml . '</div>
+          ' . $novelHtml;
+
+        $preheader = $prize !== '' ? 'The ' . $title . ' challenge is open.' : 'A new challenge is open.';
+
+        return [
+            'subject' => $subject,
+            'html' => '<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>' . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . '</title>
+</head>
+<body style="margin:0;background:#f1f5f9;font-family:Inter,Segoe UI,Arial,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">' . htmlspecialchars($preheader, ENT_QUOTES, 'UTF-8') . '</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;box-shadow:0 18px 45px rgba(15,23,42,0.08);">
+          <tr>
+            <td style="padding:18px 22px;background:#0f172a;color:#fff;">
+              <div style="display:flex;align-items:center;">
+                ' . $logoHtml . '
+                <div>
+                  <div style="font-weight:900;letter-spacing:-0.3px;font-size:18px;">' . htmlspecialchars($site, ENT_QUOTES, 'UTF-8') . '</div>
+                  <div style="color:#cbd5e1;font-weight:700;font-size:12px;margin-top:4px;">Challenge notice</div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 28px 8px;color:#0f172a;">
+              <p style="margin:0 0 14px;color:#334155;font-size:14.5px;line-height:1.7;">Hi <strong>' . htmlspecialchars($studentName ?: 'Student', ENT_QUOTES, 'UTF-8') . '</strong>,</p>
+              ' . $body . '
+            </td>
+          </tr>
+          <tr><td>' . $ctaHtml . '</td></tr>
+          <tr>
+            <td style="padding:18px 28px 22px;color:#64748b;font-size:12.5px;line-height:1.55;">
+              <div style="border-top:1px solid #e2e8f0;padding-top:14px;">
+                You are receiving this because you have an account on ' . htmlspecialchars($site, ENT_QUOTES, 'UTF-8') . '.<br>
+                <span style="color:#94a3b8;">&mdash; ' . htmlspecialchars($site, ENT_QUOTES, 'UTF-8') . ' Team</span>
+              </div>
+            </td>
+          </tr>
+        </table>
+        <div style="max-width:640px;color:#94a3b8;font-size:11px;line-height:1.6;padding:10px 6px 0;text-align:center;">
+          <a href="' . htmlspecialchars($siteUrl, ENT_QUOTES, 'UTF-8') . '" style="color:#64748b;text-decoration:none;">Open MyStudy Base</a>
+        </div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>',
+            'text' => "Hi {$studentName},\n\n{$title}\n"
+                . ($prize !== '' ? "Prize pool: {$prize}\n" : '')
+                . ($opens !== '' ? "Opens: {$opens}\n" : '')
+                . ($closes !== '' ? "Closes: {$closes}\n" : '')
+                . "\n" . trim($bodyText) . "\n\n"
+                . ($ctaUrl !== '' ? $ctaUrl . "\n" : '')
+                . '— ' . $site . ' Team',
+        ];
+    }
+
+    /**
+     * A message written in plain text, set as paragraphs.
+     *
+     * The words are the admin's, so they are not dressed up - but they are
+     * escaped, because a message that goes to every student on the platform
+     * is not a place for anything that runs.
+     */
+    private static function paragraphs(string $text): string {
+        $text = trim(str_replace(["\r\n", "\r"], "\n", (string)$text));
+        if ($text === '') {
+            return '';
+        }
+        $parts = preg_split('/\n{2,}/', $text);
+        $out = '';
+        foreach ($parts as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+            $out .= '<span style="display:block;margin:0 0 10px;">'
+                . nl2br(htmlspecialchars($part, ENT_QUOTES, 'UTF-8')) . '</span>';
+        }
+        return $out;
+    }
+
     public static function challengeResult(string $studentName, string $quizTitle, int $rank, int $totalParticipants, string $scoreLine, string $ctaUrl, bool $isWinner, string $prizeLine = ''): array {
         $headline = $isWinner ? 'You placed in the Top 3!' : 'Your challenge results are ready';
         $body = '

@@ -1016,7 +1016,7 @@ include __DIR__ . '/includes/header.php';
                     <?php if ($entryByAd): ?>
                         <div class="w-100 text-center">
                             <p class="mb-3" style="color:#cbd5e1; font-size:0.95rem;">
-                                This one is entered by watching a short advertisement, and the advertisement is in the app.
+                                This one is taken in the app, where the challenge runs smoothly on your phone.
                             </p>
                             <a href="<?php echo htmlspecialchars(SITE_URL . '/app.php'); ?>" class="sq-start-btn" style="padding: 1rem 3rem; font-size: 1.1rem; display:inline-block; text-decoration:none;">
                                 <i class="fas fa-mobile-screen"></i> Get the app to enter
@@ -1084,7 +1084,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="fw-bold mb-1"><i class="fas fa-coins text-warning me-2"></i> Cost to Join</div>
                 <div class="text-muted small ps-4">
                     <?php if ($entryByAd): ?>
-                        Free to enter in the app - watch a short advertisement
+                        Free to enter in the app
                     <?php elseif ($quiz['is_paid']): ?>
                         ₦<?php echo number_format($entryFee, 0); ?> Entry Fee
                     <?php else: ?>

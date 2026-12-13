@@ -34,6 +34,17 @@ require_once __DIR__ . '/includes/header.php';
     </p>
   </div>
 
+  <!-- The app comes first. A student who came here to get it should not have
+       to read three other cards to find the button, so the download sits at
+       the top and the reasons to install it follow underneath. -->
+  <div style="background:linear-gradient(135deg,#065f46 0%,#059669 48%,#10b981 100%);border-radius:22px;padding:34px 24px;text-align:center;margin-bottom:26px">
+    <h2 style="color:#fff;font-size:1.35rem;font-weight:800;margin:0 0 8px">Get the app</h2>
+    <p style="color:rgba(255,255,255,.86);font-size:.96rem;line-height:1.6;margin:0 auto 22px;max-width:52ch">
+      It is free, and it is the same MyStudy Base - just in your pocket.
+    </p>
+    <?php echo msb_app_download_buttons($pdo, 'solid'); ?>
+  </div>
+
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-bottom:34px">
 
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px;box-shadow:0 1px 3px rgba(15,23,42,.05)">
@@ -66,14 +77,6 @@ require_once __DIR__ . '/includes/header.php';
       </p>
     </div>
 
-  </div>
-
-  <div style="background:linear-gradient(135deg,#065f46 0%,#059669 48%,#10b981 100%);border-radius:22px;padding:34px 24px;text-align:center">
-    <h2 style="color:#fff;font-size:1.35rem;font-weight:800;margin:0 0 8px">Get the app</h2>
-    <p style="color:rgba(255,255,255,.86);font-size:.96rem;line-height:1.6;margin:0 auto 22px;max-width:52ch">
-      It is free, and it is the same MyStudy Base - just in your pocket.
-    </p>
-    <?php echo msb_app_download_buttons($pdo, 'solid'); ?>
   </div>
 
   <p style="text-align:center;color:#94a3b8;font-size:.83rem;margin:22px 0 0">

@@ -21,6 +21,7 @@
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/models/Novel.php';
 require_once __DIR__ . '/includes/novel_pages.php';
+require_once __DIR__ . '/includes/challenge_card.php';
 
 $novelModel = new Novel($pdo);
 
@@ -237,6 +238,22 @@ require_once __DIR__ . '/includes/header.php';
                 <?php if (!empty($novel['synopsis'])): ?>
                     <p class="nd-syn"><?php echo htmlspecialchars($novel['synopsis']); ?></p>
                 <?php endif; ?>
+
+                <!-- The challenge about this book. A student who comes to the
+                     page of a novel is exactly the student a challenge about
+                     that novel wants, so the event is shown here rather than
+                     left on another page. -->
+                <?php
+                $msbNovelChallenges = msb_challenge_rows($pdo, (string)($novel['slug'] ?? ''), 1);
+                if ($msbNovelChallenges):
+                    ?>
+                    <div style="margin-top:1.1rem">
+                        <?php echo msb_challenge_cards($msbNovelChallenges, ['tight' => true]); ?>
+                        <?php echo msb_challenge_countdown_script(); ?>
+                    </div>
+                    <?php
+                endif;
+                ?>
 
                 <?php if ($themes || $characters): ?>
                     <div class="nd-cols">

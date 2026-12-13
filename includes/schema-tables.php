@@ -31,7 +31,7 @@
  *   node tools/make-schema-php.js schema.sql includes/schema-tables.php
  */
 
-define('MSB_SCHEMA_VERSION', '05b8cdd170c2');
+define('MSB_SCHEMA_VERSION', '05b8cdd170c3');
 
 /**
  * @return array<int, string> the CREATE TABLE statements, in order
@@ -363,6 +363,29 @@ CREATE TABLE IF NOT EXISTS `discussion_votes` (
   UNIQUE KEY `user_target` (`user_id`,`target_type`,`target_id`),
   CONSTRAINT `discussion_votes_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=1997 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+SQL,
+
+        // email_campaigns
+        // A record of every email the admin has sent to the students, so a
+        // second message is never sent by accident and the admin can see
+        // what went out and how many people it reached.
+        <<<'SQL'
+CREATE TABLE IF NOT EXISTS `email_campaigns` (
+`id` int(11) NOT NULL AUTO_INCREMENT,
+  `kind` varchar(32) NOT NULL DEFAULT 'plain',
+  `subject` varchar(255) NOT NULL,
+  `body` text,
+  `challenge_id` int(11) DEFAULT NULL,
+  `recipients` int(11) NOT NULL DEFAULT 0,
+  `sent` int(11) NOT NULL DEFAULT 0,
+  `failed` int(11) NOT NULL DEFAULT 0,
+  `done_emails` text,
+  `status` varchar(32) NOT NULL DEFAULT 'sent',
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `created_at` (`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 SQL,
 
         // material_categories

@@ -229,6 +229,20 @@ include 'includes/header.php';
 
 <div class="dashboard-container">
     <div class="container">
+        <!-- The challenge comes first. A student who signs in and sees one
+             event waiting for them has learned something before they have
+             looked at anything else, and the card is small enough not to push
+             the rest of the page down. -->
+        <?php
+        require_once __DIR__ . '/includes/challenge_card.php';
+        $msbDashChallenges = msb_challenge_rows($pdo, null, 2);
+        if ($msbDashChallenges):
+            ?>
+            <div style="margin-bottom:1.25rem">
+                <?php echo msb_challenge_cards($msbDashChallenges, ['tight' => true]); ?>
+            </div>
+            <?php echo msb_challenge_countdown_script(); ?>
+        <?php endif; ?>
         <div class="welcome-banner" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 1.5rem; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); margin-bottom: 2rem; border: 1px solid rgba(255,255,255,0.05); position: relative; overflow: hidden;">
             <!-- Decorative background elements -->
             <div style="position: absolute; top: -50%; right: -10%; width: 300px; height: 300px; background: radial-gradient(circle, rgba(245,158,11,0.15) 0%, rgba(0,0,0,0) 70%); border-radius: 50%; z-index: 0;"></div>

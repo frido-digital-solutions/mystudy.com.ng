@@ -208,6 +208,12 @@ try {
                     App Push Broadcast
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link <?php echo $current_page === 'email_campaign.php' ? 'active' : ''; ?>" href="<?php echo SITE_URL; ?>/admin/email_campaign.php">
+                    <i class="fas fa-envelope me-2"></i>
+                    Email to Every Student
+                </a>
+            </li>
             <?php endif; ?>
             
             <?php if (is_super_admin()): ?>

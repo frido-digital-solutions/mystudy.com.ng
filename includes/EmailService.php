@@ -42,15 +42,75 @@ class EmailService {
      * @param array $attachments each item: ['content' => base64, 'name' => ..., 'filename' => ...]
      */
     public function send(string $toEmail, string $toName, string $subject, string $htmlContent, string $textContent = '', array $attachments = []): bool {
+        return $this->post(
+            $this->payload([['email' => $toEmail, 'name' => $toName ?: $toEmail]], $subject, $htmlContent, $textContent, $attachments),
+            (bool)$attachments
+        );
+    }
+
+    /**
+     * Send one email to many people, one message each.
+     *
+     * A message to every student on the platform must not put the students in
+     * each other's To field, so every person gets their own message. The
+     * letter is made for each one of them by the builder, so a student is
+     * greeted by their own name and never sees anybody else's.
+     *
+     * @param array $recipients each item: ['email' => ..., 'name' => ...]
+     * @param callable $builder takes one recipient and returns
+     *                          ['subject' => ..., 'html' => ..., 'text' => ...]
+     * @param callable|null $onProgress called with (done, total, email, ok)
+     * @return array{sent:int, failed:int, total:int, failed_emails:array}
+     */
+    public function sendEach(array $recipients, callable $builder, ?callable $onProgress = null): array {
+        $report = ['sent' => 0, 'failed' => 0, 'total' => 0, 'failed_emails' => []];
+
+        $clean = [];
+        foreach ($recipients as $r) {
+            $email = trim((string)($r['email'] ?? ''));
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            $clean[] = ['email' => $email, 'name' => (string)($r['name'] ?? $email)];
+        }
+        $report['total'] = count($clean);
+
+        foreach ($clean as $r) {
+            $letter = $builder($r);
+            $ok = $this->post(
+                $this->payload(
+                    [['email' => $r['email'], 'name' => $r['name']]],
+                    (string)($letter['subject'] ?? ''),
+                    (string)($letter['html'] ?? ''),
+                    (string)($letter['text'] ?? ''),
+                    []
+                ),
+                false
+            );
+            if ($ok) {
+                $report['sent']++;
+            } else {
+                $report['failed']++;
+                $report['failed_emails'][] = $r['email'];
+            }
+            if ($onProgress) {
+                $onProgress($report['sent'] + $report['failed'], $report['total'], $r['email'], $ok);
+            }
+        }
+
+        return $report;
+    }
+
+    /**
+     * The body of one message.
+     */
+    private function payload(array $to, string $subject, string $htmlContent, string $textContent, array $attachments): array {
         $payload = [
             'sender' => [
                 'name' => $this->fromName,
                 'email' => $this->fromEmail,
             ],
-            'to' => [[
-                'email' => $toEmail,
-                'name' => $toName ?: $toEmail,
-            ]],
+            'to' => $to,
             'subject' => $subject,
             'htmlContent' => $htmlContent,
         ];
@@ -77,6 +137,17 @@ class EmailService {
             if ($clean) $payload['attachments'] = $clean;
         }
 
+        return $payload;
+    }
+
+    /**
+     * The call itself.
+     *
+     * The timeout is generous, because a timeout is an answer nobody can
+     * act on: the message may have been sent and the phone may not know it.
+     * A slow answer that is waited for is worth more than a fast failure.
+     */
+    private function post(array $payload, bool $hasAttachments, int $timeout = 0): bool {
         $ch = curl_init('https://api.brevo.com/v3/smtp/email');
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
@@ -86,9 +157,11 @@ class EmailService {
             'api-key: ' . $this->apiKey,
         ]);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-        // A 4 MB attachment is ~5.4 MB of base64; 12s is not enough to post that.
-        curl_setopt($ch, CURLOPT_TIMEOUT, $attachments ? 60 : 12);
-        
+        // A 4 MB attachment is ~5.4 MB of base64; it needs more room than a
+        // plain message, and the mail service itself is given time to answer.
+        $limit = $timeout > 0 ? $timeout : ($hasAttachments ? 60 : 30);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $limit);
+
         // Disable SSL verification for local XAMPP environments
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
