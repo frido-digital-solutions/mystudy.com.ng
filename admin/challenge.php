@@ -71,15 +71,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
                 $notices[] = sprintf(
-                    'The challenge is in the database (id %d): %d question(s) added, %d updated, %d taken out; %d in the paper. %s.',
+                    'The challenge is in the database (id %d): %d question(s) added, %d updated, %d taken out; %d in the paper. %s',
                     (int)$state['id'],
                     (int)$written['added'],
                     (int)$written['updated'],
                     (int)$written['removed'],
                     (int)$state['questions'],
                     $state['visible']
-                        ? 'Students can see it now.'
-                        : 'It is in the database but NOT visible yet - check the end date.'
+                        ? 'Students can see it now'
+                        : 'It is in the database but NOT visible yet - check the end date'
                 );
             }
             if (!$result['written'] && !$result['errors']) {
