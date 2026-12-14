@@ -83,6 +83,9 @@ require_once __DIR__ . '/includes/header.php';
 <style>
 .nd-top{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 60%,#0f766e 100%);color:#fff;padding:1.6rem 0 1.9rem}
 .nd-grid{display:grid;grid-template-columns:230px 1fr;gap:2rem;align-items:start}
+/* The columns must be allowed to shrink. Without this, one wide child - the
+   challenge card - can push the whole page sideways on a phone. */
+.nd-grid>div{min-width:0}
 .nd-cover{border-radius:14px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.35);aspect-ratio:3/4;background:linear-gradient(160deg,#1e293b,#334155);display:flex;align-items:center;justify-content:center}
 .nd-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .nd-cover .ph{color:rgba(255,255,255,.85);text-align:center;padding:1rem}

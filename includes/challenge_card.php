@@ -155,9 +155,9 @@ function msb_challenge_cards(array $challenges, array $opts = []): string
         $badge = $ended ? 'ENDED' : ($live ? 'LIVE NOW' : 'UPCOMING');
 
         $out .= '<a href="' . htmlspecialchars($url) . '" '
-            . 'style="display:block;text-decoration:none;margin:0 0 ' . ($tight ? '10px' : '14px') . '">'
+            . 'style="display:block;text-decoration:none;margin:0 0 ' . ($tight ? '10px' : '14px') . ';max-width:100%;overflow:hidden">'
             . '<div style="background:' . $grad . ';border-radius:20px;padding:' . ($tight ? '14px 16px' : '18px 20px') . ';'
-            . 'box-shadow:0 10px 26px rgba(15,23,42,.16);color:' . $ink . '">';
+            . 'box-shadow:0 10px 26px rgba(15,23,42,.16);color:' . $ink . ';max-width:100%">';
 
         // The first line: the trophy, the name of the event, and the way in.
         $out .= '<div style="display:flex;align-items:center;gap:12px">'
@@ -201,7 +201,7 @@ function msb_challenge_cards(array $challenges, array $opts = []): string
 
         // The small line at the bottom: how many are in, and how many there is
         // room for.
-        $out .= '<div style="display:flex;gap:14px;margin-top:10px;font-size:.62rem;font-weight:700;color:' . $soft . '">';
+        $out .= '<div style="display:flex;flex-wrap:wrap;gap:.35rem 14px;margin-top:10px;font-size:.62rem;font-weight:700;color:' . $soft . '">';
         if ($entries > 0) {
             $out .= '<span>' . number_format($entries) . ' entered</span>';
         }
