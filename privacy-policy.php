@@ -232,8 +232,8 @@ include 'includes/header.php';
                 <h2>7. Account Deletion</h2>
                 <p>You can ask us to close your account and delete your data at any time.</p>
                 <ul>
-                    <li><strong>In the App:</strong> open Settings, go to the account section, and tap <em>Request deactivation</em>. Then tap <em>Email the support team</em> to send us the request from your email address.</li>
-                    <li><strong>On the website or if you cannot enter the App:</strong> send a ticket from our <a href="<?php echo SITE_URL; ?>/contact.php">contact page</a>, or use the Support section inside the App, and write &ldquo;Delete my account&rdquo;.</li>
+                    <li><strong>In the App:</strong> open Settings, stay on the Profile tab, scroll to <em>Close your account</em>, and tap <em>Request deactivation</em>. Then tap <em>Email the support team</em> to send us the request from your email address.</li>
+                    <li><strong>On the website or if you cannot enter the App:</strong> send us a message on our <a href="<?php echo SITE_URL; ?>/contact.php">contact page</a>, or send a support ticket inside the App under More, then Contact support, and write &ldquo;Delete my account&rdquo;.</li>
                 </ul>
                 <p>A person on our team checks each request first, so an account is never closed by mistake. We may ask you to confirm from the email address on the account. When the request is approved, we delete your account and the data linked to it, including your profile, picture, uploaded materials, posts, messages, points, battles, and certificates. This cannot be undone. Some records may be kept only where the law requires it, and payment records are kept by our payment provider under its own rules.</p>
 
