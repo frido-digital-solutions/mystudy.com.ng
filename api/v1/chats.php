@@ -86,6 +86,18 @@ if ($method === 'POST') {
                 $msg->unblockUser($userId, $target);
                 api_out(['ok' => true, 'unblocked' => $target]);
 
+            case 'report':
+                $target = (int)api_field($in, 'user_id');
+                if ($target <= 0 || $target === $userId) api_err('bad_target', 'That person cannot be reported.', 422);
+                try {
+                    $pdo->exec("CREATE TABLE IF NOT EXISTS user_reports (id INT AUTO_INCREMENT PRIMARY KEY, reporter_id INT NOT NULL, reported_id INT NOT NULL, reason VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
+                    $rStmt = $pdo->prepare('INSERT INTO user_reports (reporter_id, reported_id, reason) VALUES (?, ?, ?)');
+                    $rStmt->execute([$userId, $target, trim((string)api_field($in, 'reason', 'Reported from chat'))]);
+                } catch (Throwable $e) {
+                    error_log('chat report: ' . $e->getMessage());
+                }
+                api_out(['ok' => true, 'reported' => $target]);
+
             case 'delete_conversation':
                 $convId = (int)api_field($in, 'conversation_id');
                 if ($convId <= 0 && $holder) $convId = (int)$holder['conversation_id'];
