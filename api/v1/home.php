@@ -23,8 +23,23 @@ $quizModel = new Quiz($pdo);
 // Reuse the website's own homepage cache instead of duplicating it, so web and
 // app cannot drift and a refresh costs the same either way.
 $cacheFile = __DIR__ . '/../../cache/home_app_v2.json';
-$cacheTtl = 300;
-$summary = api_home_summary($pdo, $userId);
+$cacheTtl = 600;
+
+// The summary is per user and heavy (gamification + weekly stats). Cache it for
+// 60 seconds so repeated opens and polling do not re-run all those queries.
+$summaryCacheFile = __DIR__ . '/../../cache/home_summary_' . $userId . '.json';
+$summary = null;
+if (file_exists($summaryCacheFile) && (time() - filemtime($summaryCacheFile)) < 60) {
+    $summary = json_decode((string)file_get_contents($summaryCacheFile), true);
+}
+if (!is_array($summary)) {
+    $summary = api_home_summary($pdo, $userId);
+    $summaryDir = dirname($summaryCacheFile);
+    if (!is_dir($summaryDir)) {
+        mkdir($summaryDir, 0755, true);
+    }
+    file_put_contents($summaryCacheFile, json_encode($summary), LOCK_EX);
+}
 if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
     $cached = json_decode((string)file_get_contents($cacheFile), true);
     if (is_array($cached) && isset($cached['sections']['posts'])) {
