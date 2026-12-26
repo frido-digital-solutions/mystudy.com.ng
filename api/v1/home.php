@@ -45,9 +45,22 @@ if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
     if (is_array($cached) && isset($cached['sections']['posts'])) {
         // The blob is shared by every account, so anything that depends on WHO is
         // asking or on the current second is added after the cache, never inside it.
-        $cached['sections']['challenges'] = api_home_challenge_live($pdo, $userId, $cached['sections']['challenges'] ?? []);
+        // Cache the per-user challenge state for 30 seconds to avoid a DB query
+        // on every request.
+        $liveChallengeCache = __DIR__ . '/../../cache/home_challenge_live_' . $userId . '.json';
+        $liveChallenges = null;
+        $challengeCacheHit = file_exists($liveChallengeCache) && (time() - filemtime($liveChallengeCache)) < 30;
+        if ($challengeCacheHit) {
+            $liveChallenges = json_decode((string)file_get_contents($liveChallengeCache), true);
+        }
+        if (!is_array($liveChallenges)) {
+            $liveChallenges = api_home_challenge_live($pdo, $userId, $cached['sections']['challenges'] ?? []);
+            file_put_contents($liveChallengeCache, json_encode($liveChallenges), LOCK_EX);
+        }
+        $cached['sections']['challenges'] = $liveChallenges;
         api_out(['ok' => true, 'cached' => true, 'now' => time(), 'sections' => $cached['sections'],
-                 'summary' => $summary, 'user' => api_user_payload($user, $pdo)]);
+                 'summary' => $summary, 'user' => api_user_payload($user, $pdo),
+                 'dbg_challenge_cache_hit' => $challengeCacheHit]);
     }
 }
 
@@ -86,7 +99,16 @@ if (!is_dir($dir)) {
 }
 file_put_contents($cacheFile, json_encode(['sections' => $sections]), LOCK_EX);
 
-$sections['challenges'] = api_home_challenge_live($pdo, $userId, $sections['challenges']);
+$liveChallengeCache = __DIR__ . '/../../cache/home_challenge_live_' . $userId . '.json';
+$liveChallenges = null;
+if (file_exists($liveChallengeCache) && (time() - filemtime($liveChallengeCache)) < 30) {
+    $liveChallenges = json_decode((string)file_get_contents($liveChallengeCache), true);
+}
+if (!is_array($liveChallenges)) {
+    $liveChallenges = api_home_challenge_live($pdo, $userId, $sections['challenges']);
+    file_put_contents($liveChallengeCache, json_encode($liveChallenges), LOCK_EX);
+}
+$sections['challenges'] = $liveChallenges;
 
 api_out(['ok' => true, 'now' => time(), 'sections' => $sections, 'summary' => $summary, 'user' => api_user_payload($user, $pdo)]);
 
