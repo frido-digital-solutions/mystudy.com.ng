@@ -55,12 +55,21 @@ if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
         }
         if (!is_array($liveChallenges)) {
             $liveChallenges = api_home_challenge_live($pdo, $userId, $cached['sections']['challenges'] ?? []);
-            file_put_contents($liveChallengeCache, json_encode($liveChallenges), LOCK_EX);
+            $writeResult = file_put_contents($liveChallengeCache, json_encode($liveChallenges), LOCK_EX);
+        } else {
+            $writeResult = 'cached';
         }
         $cached['sections']['challenges'] = $liveChallenges;
         api_out(['ok' => true, 'cached' => true, 'now' => time(), 'sections' => $cached['sections'],
                  'summary' => $summary, 'user' => api_user_payload($user, $pdo),
-                 'dbg_challenge_cache_hit' => $challengeCacheHit]);
+                 'dbg' => [
+                     'challenge_cache_hit' => $challengeCacheHit,
+                     'cache_path' => $liveChallengeCache,
+                     'dir_exists' => is_dir(dirname($liveChallengeCache)),
+                     'dir_writable' => is_writable(dirname($liveChallengeCache)),
+                     'file_exists_now' => file_exists($liveChallengeCache),
+                     'write_result' => $writeResult,
+                 ]]);
     }
 }
 
