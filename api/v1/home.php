@@ -29,8 +29,7 @@ $cacheTtl = 600;
 // 60 seconds so repeated opens and polling do not re-run all those queries.
 $summaryCacheFile = __DIR__ . '/../../cache/home_summary_' . $userId . '.json';
 $summary = null;
-$summaryCacheHit = file_exists($summaryCacheFile) && (time() - filemtime($summaryCacheFile)) < 60;
-if ($summaryCacheHit) {
+if (file_exists($summaryCacheFile) && (time() - filemtime($summaryCacheFile)) < 60) {
     $summary = json_decode((string)file_get_contents($summaryCacheFile), true);
 }
 if (!is_array($summary)) {
@@ -50,28 +49,16 @@ if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
         // on every request.
         $liveChallengeCache = __DIR__ . '/../../cache/home_challenge_live_' . $userId . '.json';
         $liveChallenges = null;
-        $challengeCacheHit = file_exists($liveChallengeCache) && (time() - filemtime($liveChallengeCache)) < 30;
-        if ($challengeCacheHit) {
+        if (file_exists($liveChallengeCache) && (time() - filemtime($liveChallengeCache)) < 30) {
             $liveChallenges = json_decode((string)file_get_contents($liveChallengeCache), true);
         }
         if (!is_array($liveChallenges)) {
             $liveChallenges = api_home_challenge_live($pdo, $userId, $cached['sections']['challenges'] ?? []);
-            $writeResult = file_put_contents($liveChallengeCache, json_encode($liveChallenges), LOCK_EX);
-        } else {
-            $writeResult = 'cached';
+            file_put_contents($liveChallengeCache, json_encode($liveChallenges), LOCK_EX);
         }
         $cached['sections']['challenges'] = $liveChallenges;
         api_out(['ok' => true, 'cached' => true, 'now' => time(), 'sections' => $cached['sections'],
-                 'summary' => $summary, 'user' => api_user_payload($user, $pdo),
-                 'dbg' => [
-                     'challenge_cache_hit' => $challengeCacheHit,
-                     'summary_cache_hit' => $summaryCacheHit,
-                     'cache_path' => $liveChallengeCache,
-                     'dir_exists' => is_dir(dirname($liveChallengeCache)),
-                     'dir_writable' => is_writable(dirname($liveChallengeCache)),
-                     'file_exists_now' => file_exists($liveChallengeCache),
-                     'write_result' => $writeResult,
-                 ]]);
+                 'summary' => $summary, 'user' => api_user_payload($user, $pdo)]);
     }
 }
 
