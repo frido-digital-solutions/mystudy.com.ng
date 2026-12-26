@@ -29,7 +29,8 @@ $cacheTtl = 600;
 // 60 seconds so repeated opens and polling do not re-run all those queries.
 $summaryCacheFile = __DIR__ . '/../../cache/home_summary_' . $userId . '.json';
 $summary = null;
-if (file_exists($summaryCacheFile) && (time() - filemtime($summaryCacheFile)) < 60) {
+$summaryCacheHit = file_exists($summaryCacheFile) && (time() - filemtime($summaryCacheFile)) < 60;
+if ($summaryCacheHit) {
     $summary = json_decode((string)file_get_contents($summaryCacheFile), true);
 }
 if (!is_array($summary)) {
@@ -64,6 +65,7 @@ if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < $cacheTtl) {
                  'summary' => $summary, 'user' => api_user_payload($user, $pdo),
                  'dbg' => [
                      'challenge_cache_hit' => $challengeCacheHit,
+                     'summary_cache_hit' => $summaryCacheHit,
                      'cache_path' => $liveChallengeCache,
                      'dir_exists' => is_dir(dirname($liveChallengeCache)),
                      'dir_writable' => is_writable(dirname($liveChallengeCache)),
