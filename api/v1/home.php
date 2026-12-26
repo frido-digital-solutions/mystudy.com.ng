@@ -23,7 +23,7 @@ $quizModel = new Quiz($pdo);
 // Reuse the website's own homepage cache instead of duplicating it, so web and
 // app cannot drift and a refresh costs the same either way.
 $cacheFile = __DIR__ . '/../../cache/home_app_v2.json';
-$cacheTtl = 600;
+$cacheTtl = 1800;
 
 // The summary is per user and heavy (gamification + weekly stats). Cache it for
 // 60 seconds so repeated opens and polling do not re-run all those queries.

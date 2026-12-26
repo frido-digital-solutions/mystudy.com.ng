@@ -10,7 +10,7 @@ $page_description = 'Free WAEC, NECO and JAMB past questions with answers, CBT p
 
 // Performance: Check if we have cached data
 $cache_file = __DIR__ . '/cache/homepage_data.json';
-$cache_time = 300; // 5 minutes cache
+$cache_time = 1800; // 30 minutes cache (dropped on content changes)
 
 $use_cache = true;
 $cached_data = null;

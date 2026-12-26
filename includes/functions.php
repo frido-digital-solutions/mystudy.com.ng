@@ -896,6 +896,44 @@ function presence_for_users(array $ids, $pdo, int $window = 300)
  * to pick a screen from it, so the same five answers get five machine words
  * here - the one place that reads them, so the API cannot drift from the model.
  */
+/**
+ * Drop every cached copy of the home page, so the next visitor rebuilds it.
+ *
+ * The home page is kept in files for a few minutes so that one student opening
+ * the app does not make the server ask for the same questions again and again.
+ * The price of that is that a new post, tutorial, material or challenge would
+ * not be seen for up to ten minutes. So the files are dropped the moment any
+ * of that content changes, and the next visitor rebuilds them.
+ *
+ * @return array{dropped: string[], failed: string[]}
+ */
+function msb_clear_home_caches(): array
+{
+    $dir = __DIR__ . '/../cache';
+    $out = ['dropped' => [], 'failed' => []];
+    $files = ['homepage_data.json', 'home_app_v2.json', 'home_app.json'];
+    foreach ($files as $file) {
+        $path = $dir . '/' . $file;
+        if (!is_file($path)) {
+            continue;
+        }
+        if (@unlink($path)) {
+            $out['dropped'][] = $file;
+        } else {
+            $out['failed'][] = $file;
+        }
+    }
+    // Per-user challenge state files, so a changed challenge is seen at once.
+    foreach (glob($dir . '/home_challenge_live_*.json') ?: [] as $path) {
+        if (@unlink($path)) {
+            $out['dropped'][] = basename($path);
+        } else {
+            $out['failed'][] = basename($path);
+        }
+    }
+    return $out;
+}
+
 function message_gate_code($reason)
 {
     $reason = (string)$reason;

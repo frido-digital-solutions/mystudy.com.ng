@@ -6,6 +6,7 @@ class Tutorial
     {
         $this->conn = $pdo;
         $this->ensureTables();
+        try { $this->conn->exec('CREATE INDEX IF NOT EXISTS idx_tutorials_created ON tutorials (created_at)'); } catch (Throwable $e) {}
     }
 
     private function ensureTables(): void
@@ -96,6 +97,7 @@ class Tutorial
         ]);
         $tid = (int)$this->conn->lastInsertId();
         $this->setCoursesByNamesOrIds($tid, $courseNamesOrIds);
+        if (function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
         return $tid;
     }
 
@@ -116,13 +118,16 @@ class Tutorial
         if ($ok && !empty($courseNamesOrIds)) {
             $this->setCoursesByNamesOrIds($id, $courseNamesOrIds);
         }
+        if ($ok && function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
         return $ok;
     }
 
     public function delete(int $id): bool
     {
         $stmt = $this->conn->prepare('DELETE FROM tutorials WHERE id = :id');
-        return $stmt->execute([':id'=>$id]);
+        $ok = $stmt->execute([':id'=>$id]);
+        if ($ok && function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
+        return $ok;
     }
 
     public function getById(int $id): ?array

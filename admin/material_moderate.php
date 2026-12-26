@@ -36,6 +36,7 @@ try {
     if ($ok) {
         set_flash_message('success', 'Material status updated to ' . $status . '.');
         log_admin_activity($pdo, ucfirst($status) . ' Material', 'Material ID ' . $id . ' ' . $status);
+        if (function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
     } else {
         set_flash_message('error', 'Failed to update status.');
     }

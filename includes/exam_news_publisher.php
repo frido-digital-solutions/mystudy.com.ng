@@ -147,6 +147,10 @@ function msb_publish_exam_posts(PDO $pdo, array $posts, bool $force = false, int
         }
     }
 
+    if (($created + $updated) > 0 && function_exists('msb_clear_home_caches')) {
+        msb_clear_home_caches();
+    }
+
     return [
         'created' => $created,
         'updated' => $updated,

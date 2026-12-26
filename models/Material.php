@@ -7,6 +7,7 @@ class Material
     {
         $this->conn = $pdo;
         $this->ensureTables();
+        try { $this->conn->exec('CREATE INDEX IF NOT EXISTS idx_materials_status_created ON materials (status, created_at)'); } catch (Throwable $e) {}
         // NOTE: seed() removed — it auto-created dummy materials on every request
         // whenever count was zero, causing deleted materials to reappear.
     }

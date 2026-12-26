@@ -6,6 +6,8 @@ class Post
     {
         $this->conn = $pdo;
         $this->ensureTables();
+        try { $this->conn->exec('CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at)'); } catch (Throwable $e) {}
+        try { $this->conn->exec('CREATE INDEX IF NOT EXISTS idx_posts_level_uni ON posts (level, university_id)'); } catch (Throwable $e) {}
         // NOTE: seed() removed — it auto-created dummy posts on every request
         // whenever count was zero, causing deleted posts to reappear.
     }
@@ -438,14 +440,16 @@ class PostAdmin extends Post
             ':university_id' => !empty($data['university_id']) ? (int)$data['university_id'] : null,
             ':is_university_general' => !empty($data['is_university_general']) ? 1 : 0,
         ]);
-        return (int)$this->conn->lastInsertId();
+        $id = (int)$this->conn->lastInsertId();
+        if (function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
+        return $id;
     }
 
     public function update(int $id, array $data): bool
     {
         $sql = 'UPDATE posts SET title=:title, slug=:slug, excerpt=:excerpt, content=:content, author_id=:author_id, level=:level, university_id=:university_id, is_university_general=:is_university_general WHERE id=:id';
         $stmt = $this->conn->prepare($sql);
-        return $stmt->execute([
+        $ok = $stmt->execute([
             ':id' => $id,
             ':title' => trim($data['title'] ?? ''),
             ':slug' => trim($data['slug'] ?? ''),
@@ -456,12 +460,16 @@ class PostAdmin extends Post
             ':university_id' => !empty($data['university_id']) ? (int)$data['university_id'] : null,
             ':is_university_general' => !empty($data['is_university_general']) ? 1 : 0,
         ]);
+        if ($ok && function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
+        return $ok;
     }
 
     public function delete(int $id): bool
     {
         $stmt = $this->conn->prepare('DELETE FROM posts WHERE id = :id');
-        return $stmt->execute([':id'=>$id]);
+        $ok = $stmt->execute([':id'=>$id]);
+        if ($ok && function_exists('msb_clear_home_caches')) { msb_clear_home_caches(); }
+        return $ok;
     }
 
     public function getImages(int $postId): array

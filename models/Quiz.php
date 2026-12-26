@@ -6,6 +6,8 @@ class Quiz
     {
         $this->conn = $pdo;
         $this->ensureTables();
+        try { $this->conn->exec('CREATE INDEX IF NOT EXISTS idx_quizzes_mode_end ON quizzes (mode, event_end)'); } catch (Throwable $e) {}
+        try { $this->conn->exec('CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user_completed ON quiz_attempts (user_id, completed_at)'); } catch (Throwable $e) {}
         // NOTE: seed() removed — it auto-created dummy quizzes on every request
         // whenever count was zero, causing deleted quizzes to reappear.
     }
